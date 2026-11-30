@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
-import { CalendarCheck, Columns3, Home, LogOut, Plus, Users, ListChecks, HardHat } from 'lucide-react'
+import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { CalendarCheck, Columns3, Home, LogOut, Plus, Users, ListChecks, HardHat, Search } from 'lucide-react'
 import { useStore, todayISO } from './lib/store'
 import { api, DEMO } from './lib/api'
 import LeadDrawer from './components/LeadDrawer'
@@ -9,14 +9,30 @@ import AddLead from './components/AddLead'
 export const initials = (name: string) => name.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase()
 
 export default function Layout() {
-  const { org, me, orgs, switchOrg, followups, ready } = useStore()
+  const { org, me, orgs, switchOrg, followups, leads, ready } = useStore()
   const [params, setParams] = useSearchParams()
   const [adding, setAdding] = useState(false)
   const leadId = params.get('lead')
   const crew = me?.role === 'crew'
   const due = followups.filter(f => !f.done_at && !f.skipped && f.due_on <= todayISO()).length
-  const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   const close = () => { params.delete('lead'); setParams(params) }
+  const openLead = (id: string) => { params.set('lead', id); setParams(params) }
+
+  // desktop header search: type a name, phone or address
+  const nav = useNavigate()
+  const [q, setQ] = useState('')
+  const [searching, setSearching] = useState(false)
+  const box = useRef<HTMLInputElement>(null)
+  const needle = q.trim().toLowerCase()
+  const digits = needle.replace(/\D/g, '')
+  const hits = needle ? leads.filter(l =>
+    l.customer_name.toLowerCase().includes(needle) ||
+    (l.address ?? '').toLowerCase().includes(needle) ||
+    (l.city ?? '').toLowerCase().includes(needle) ||
+    (digits.length >= 3 && (l.phone ?? '').replace(/\D/g, '').includes(digits))
+  ).slice(0, 6) : []
+  const endSearch = () => { setSearching(false); setQ('') }
+  useEffect(() => { if (searching) box.current?.focus() }, [searching])
 
   // floating pill nav: the dark highlight slides to the active tab
   const tabs = useRef<HTMLDivElement>(null)
@@ -50,29 +66,68 @@ export default function Layout() {
           ) : <span className="org-name">{org?.name}</span>}
         </div>
 
-        <nav className="fnav" aria-label="Main">
-          <div className="fnav-tabs" ref={tabs}>
-            <span className="fnav-pill" ref={pill} />
-            {crew ? (
-              <NavLink to="/" end><HardHat size={20} /><span>My jobs</span></NavLink>
-            ) : (
-              <>
-                <NavLink to="/" end><CalendarCheck size={20} /><span>Today</span>{due > 0 && <em className="badge">{due}</em>}</NavLink>
-                <NavLink to="/pipeline"><Columns3 size={20} /><span>Pipeline</span></NavLink>
-                <NavLink to="/leads"><ListChecks size={20} /><span>Leads</span></NavLink>
-                <NavLink to="/team"><Users size={20} /><span>Team</span></NavLink>
-              </>
-            )}
-          </div>
-          {!crew && <button className="fnav-add" onClick={() => setAdding(true)} aria-label="Add lead"><Plus size={18} /><span>Add lead</span></button>}
+        {/* computers: plain header links */}
+        <nav className="hnav" aria-label="Main">
+          {crew ? <NavLink to="/" end>My jobs</NavLink> : (
+            <>
+              <NavLink to="/" end>Today{due > 0 && <em className="badge">{due}</em>}</NavLink>
+              <NavLink to="/pipeline">Pipeline</NavLink>
+              <NavLink to="/leads">Leads</NavLink>
+              <NavLink to="/team">Team</NavLink>
+            </>
+          )}
         </nav>
 
         <div className="top-me">
-          <span className="hide-sm muted">{date}</span>
+          {!crew && (
+            <div className="hsearch">
+              {searching ? (
+                <>
+                  <span className="hsearch-box"><Search size={16} />
+                    <input ref={box} value={q} placeholder="Name, phone or address" onChange={e => setQ(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === 'Escape') endSearch()
+                        if (e.key === 'Enter' && hits[0]) { openLead(hits[0].id); endSearch() }
+                      }}
+                      onBlur={() => setTimeout(endSearch, 150)} />
+                  </span>
+                  {needle && (
+                    <div className="hsearch-results">
+                      {hits.length === 0 ? <div className="empty small">No matches.</div> : hits.map(l => (
+                        <button key={l.id} onMouseDown={e => e.preventDefault()} onClick={() => { openLead(l.id); endSearch() }}>
+                          <b>{l.customer_name}</b><span>{[l.address, l.city].filter(Boolean).join(', ') || l.phone}</span>
+                        </button>
+                      ))}
+                      <button className="all" onMouseDown={e => e.preventDefault()} onClick={() => { nav('/leads?q=' + encodeURIComponent(q.trim())); endSearch() }}>See all results in Leads</button>
+                    </div>
+                  )}
+                </>
+              ) : <button className="pbtn line hdesk" onClick={() => setSearching(true)}><Search size={16} />Search</button>}
+            </div>
+          )}
+          {!crew && <button className="pbtn black hdesk" onClick={() => setAdding(true)}><Plus size={17} />Add lead</button>}
           <span className="avatar" title={`${me?.display_name} · ${me?.role}`}>{initials(me?.display_name ?? '?')}</span>
           <button className="icon-btn" onClick={() => api.signOut()} aria-label="Sign out" title="Sign out"><LogOut size={17} /></button>
         </div>
       </header>
+
+      {/* phones and tablets: floating pill at the bottom */}
+      <nav className="fnav" aria-label="Main">
+        <div className="fnav-tabs" ref={tabs}>
+          <span className="fnav-pill" ref={pill} />
+          {crew ? (
+            <NavLink to="/" end><HardHat size={20} /><span>My jobs</span></NavLink>
+          ) : (
+            <>
+              <NavLink to="/" end><CalendarCheck size={20} /><span>Today</span>{due > 0 && <em className="badge">{due}</em>}</NavLink>
+              <NavLink to="/pipeline"><Columns3 size={20} /><span>Pipeline</span></NavLink>
+              <NavLink to="/leads"><ListChecks size={20} /><span>Leads</span></NavLink>
+              <NavLink to="/team"><Users size={20} /><span>Team</span></NavLink>
+            </>
+          )}
+        </div>
+        {!crew && <button className="fnav-add" onClick={() => setAdding(true)} aria-label="Add lead"><Plus size={22} /></button>}
+      </nav>
 
       <div className="main">
         {DEMO && <div className="demo-banner">Demo mode — sample data stored only in this browser. Connect Supabase to go live.</div>}

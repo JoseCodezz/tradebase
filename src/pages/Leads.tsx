@@ -7,7 +7,7 @@ import { STAGES, stageLabel, type Stage } from '../lib/types'
 export default function Leads() {
   const { leads, memberName, members } = useStore()
   const [params, setParams] = useSearchParams()
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(params.get('q') ?? '')
   const [stage, setStage] = useState<'all' | Stage>('all')
   const [rep, setRep] = useState('all')
   const rows = leads.filter(l =>
