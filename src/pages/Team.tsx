@@ -98,7 +98,7 @@ function People({ orgId, onChange }: { orgId: string; onChange: () => void }) {
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
   const [cadence, setCadence] = useState(org?.followup_days.join(', ') ?? '')
-  const [color, setColor] = useState(org?.accent_color ?? '#b64d26')
+  const [color, setColor] = useState(org?.accent_color ?? '#1767d1')
   const load = () => api.invites(orgId).then(setInvites)
   useEffect(() => { load() }, [orgId]) // eslint-disable-line react-hooks/exhaustive-deps
 

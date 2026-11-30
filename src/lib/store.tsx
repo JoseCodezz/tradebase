@@ -89,7 +89,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (c) localStorage.setItem('tradebase-accent', c)        // remembered for the sign-in screen
       else c = localStorage.getItem('tradebase-accent') || undefined
     } catch { /* ignore */ }
-    c ||= '#b64d26'
+    c ||= '#1767d1'
     const root = document.documentElement.style
     root.setProperty('--accent', c)
     root.setProperty('--accent-soft', `color-mix(in srgb, ${c} 16%, var(--card))`)
