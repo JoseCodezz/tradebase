@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { useStore, todayISO } from '../lib/store'
 import type { Followup, Lead } from '../lib/types'
 
-const OUTCOMES = ['Talked to them', 'Left voicemail', 'Sent a text', 'No answer', 'Booked appointment']
+export const OUTCOMES = ['Talked to them', 'Left voicemail', 'Sent a text', 'No answer', 'Booked appointment']
 
 export function dueLabel(due: string) {
   const t = todayISO()

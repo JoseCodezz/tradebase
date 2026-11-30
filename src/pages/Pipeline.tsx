@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Plus, Search } from 'lucide-react'
+import { ArrowRight, Search } from 'lucide-react'
 import { api } from '../lib/api'
 import { useStore, money, daysSince, todayISO } from '../lib/store'
 import LostReason from '../components/LostReason'
@@ -54,7 +54,6 @@ export default function Pipeline() {
           <h1>Every lead, a next step.</h1>
           <p>{totalActive.length} active opportunities · {money(totalActive.reduce((s, l) => s + (l.estimated_value ?? 0), 0))} in your pipeline</p>
         </div>
-        <button className="btn primary big hide-sm" onClick={openAdd}><Plus size={17} />Add lead</button>
       </div>
 
       <div className="journey">
