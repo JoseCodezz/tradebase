@@ -288,6 +288,7 @@ function Photos({ lead }: { lead: Lead }) {
         <select className="input" style={{ width: 'auto' }} value={phase} onChange={e => setPhase(e.target.value)}>
           <option value="before">Before</option><option value="damage">Damage</option>
           <option value="during">During work</option><option value="after">After / finished</option>
+          <option value="document">Document (contract, permit) · office only</option>
         </select>
         <label className="btn primary" style={{ cursor: 'pointer' }}>
           <Camera size={16} />{busy ? 'Uploading…' : 'Add photos'}

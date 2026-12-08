@@ -44,6 +44,8 @@ export interface Backend {
   updateOrg(orgId: string, patch: Partial<Organization>): Promise<void>
 
   leads(orgId: string): Promise<Lead[]>
+  /** Crew only: their assigned jobs with just the on-site fields (address, scope). */
+  crewJobs(orgId: string): Promise<Lead[]>
   createLead(lead: Partial<Lead> & { org_id: string; customer_name: string }): Promise<Lead>
   updateLead(id: string, patch: Partial<Lead>): Promise<void>
   deleteLead(id: string): Promise<void>
@@ -76,6 +78,16 @@ export interface Backend {
 }
 
 export type NewCost = { org_id: string; lead_id: string; vendor: string; category: CostCategory; amount: number; planned: boolean; spent_on: string | null; note: string | null }
+
+/** Fill a crew job (address + scope only) out to the Lead shape; everything else stays empty. */
+export function crewLead(r: Partial<Lead>): Lead {
+  return {
+    id: r.id!, org_id: r.org_id!, customer_name: '', phone: null, email: null, address: r.address ?? null, city: r.city ?? null,
+    source: null, job_type: r.job_type ?? '', stage: r.stage ?? 'scheduled', estimated_value: null, sold_value: null,
+    assigned_rep: null, appointment_at: null, scope_of_work: r.scope_of_work ?? null, scope_warnings: r.scope_warnings ?? null,
+    lost_reason: null, notes: null, stage_changed_at: r.created_at ?? '', sold_at: null, created_at: r.created_at ?? '',
+  }
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function check(res: { data: any; error: { message: string } | null }): any {
@@ -150,6 +162,10 @@ function supabaseBackend(sb: SupabaseClient): Backend {
 
     async leads(orgId) {
       return check(await sb.from('leads').select('*').eq('org_id', orgId).order('created_at', { ascending: false }))
+    },
+    async crewJobs(orgId) {
+      const rows = check(await sb.rpc('crew_jobs', { p_org: orgId })) as Partial<Lead>[]
+      return rows.map(r => crewLead(r))
     },
     async createLead(lead) { return check(await sb.from('leads').insert(lead).select().single()) },
     async updateLead(id, patch) { check(await sb.from('leads').update(patch).eq('id', id)) },

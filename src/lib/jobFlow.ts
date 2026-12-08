@@ -30,7 +30,7 @@ export const STEPS: StepDef[] = [
   { key: 'estimate', phase: 'sales', label: 'Send the estimate', stage: 'estimate_sent' },
   { key: 'signed', phase: 'sales', label: 'Customer signed', stage: 'sold' },
 
-  { key: 'contract', phase: 'sold', label: 'Signed contract saved', hint: 'Add a photo under Photos' },
+  { key: 'contract', phase: 'sold', label: 'Signed contract saved', hint: 'Add it under Photos as a Document (crew can’t see those)' },
   { key: 'deposit', phase: 'sold', label: 'Deposit collected', hint: 'Record it under Money' },
   { key: 'scope', phase: 'sold', label: 'Scope of work and do-not list written', hint: 'Write it under Crew' },
   { key: 'permit_applied', phase: 'sold', label: 'Apply for the permit', hint: 'Town, date applied' },
