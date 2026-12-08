@@ -12,7 +12,7 @@ interface DB {
   steps: JobStep[]; costs: JobCost[]; splits: LeadSplit[]
 }
 
-const KEY = 'tradebase-demo-v7'
+const KEY = 'tradebase-demo-v8'
 const uid = () => crypto.randomUUID()
 const today = () => new Date().toISOString().slice(0, 10)
 const addDays = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -60,6 +60,10 @@ function seed(): DB {
   linda.crew_notes = 'Gate code 4417. Friendly dog in the back yard. Park on the street, not the driveway. Linda is home after 3.'
   const robert = mk('Robert Ellis', '42 Maple St', 'Lancaster, MA', 22300, BARION, 'paid', 5, 'Google')
   robert.sold_value = 22300; robert.sold_at = daysAgo(6)
+  const kate = mk('Kate Russo', '5 Hill Rd', 'Hopedale, MA', 6200, BARION, 'sold', 1, 'Facebook / Instagram')
+  kate.job_type = 'Permanent lighting'; kate.sold_value = 6200; kate.sold_at = daysAgo(1)
+  const ben = mk('Ben Carter', '88 Lake St', 'Milford, MA', 9400, LOGAN, 'sold', 2, 'Referral')
+  ben.job_type = 'Siding'; ben.sold_value = 9400; ben.sold_at = daysAgo(3)
   mk('Emily Parker', '7 Willow Ln', 'Bolton, MA', 9800, BARION, 'lost', 6, 'Website').lost_reason = 'Went with cheaper bid'
 
   for (const l of db.leads) {
