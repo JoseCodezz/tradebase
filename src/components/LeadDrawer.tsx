@@ -9,6 +9,7 @@ import { JOB_TYPES, SOURCES } from './AddLead'
 import LostReason from './LostReason'
 import JobChecklist, { useJob, useSetStep } from './JobChecklist'
 import JobMoney from './JobMoney'
+import RepSplit from './RepSplit'
 
 type Tab = 'checklist' | 'money' | 'customer' | 'followups' | 'notes' | 'photos' | 'crew'
 
@@ -174,7 +175,7 @@ function Overview({ lead }: { lead: Lead }) {
       <div className="card pad stack">
         <div className="grid2">
           <label className="field">Customer name<input className="input" value={f.customer_name} onChange={set('customer_name')} /></label>
-          <label className="field">Assigned rep
+          <label className="field">Main rep (gets the follow-ups)
             <select className="input" value={f.assigned_rep ?? ''} onChange={set('assigned_rep')}>
               <option value="">Unassigned</option>
               {members.filter(m => m.role !== 'crew').map(m => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}
@@ -190,6 +191,7 @@ function Overview({ lead }: { lead: Lead }) {
           <label className="field">Sold for ($)<input className="input" value={f.sold_value ?? ''} onChange={set('sold_value')} placeholder="When signed" /></label>
           <label className="field">Appointment<input className="input" type="datetime-local" value={localDT(f.appointment_at)} onChange={set('appointment_at')} /></label>
         </div>
+        <RepSplit lead={lead} />
         <label className="field">Notes<textarea className="input" value={f.notes ?? ''} onChange={set('notes')} /></label>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           {saved && <span className="pill green">Saved</span>}

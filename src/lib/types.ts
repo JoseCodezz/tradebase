@@ -118,6 +118,12 @@ export interface JobStep {
   note: string | null
 }
 
+export interface LeadSplit {
+  lead_id: string
+  user_id: string
+  share: number
+}
+
 export type CostCategory = 'materials' | 'dumpster' | 'labor' | 'permit' | 'other'
 
 export interface JobCost {

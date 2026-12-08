@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type {
-  Activity, Assignment, CostCategory, Followup, Invite, JobCost, JobStep, Lead, Member, Organization, Payment, Photo, Role, PayMethod,
+  Activity, Assignment, CostCategory, Followup, Invite, JobCost, JobStep, Lead, LeadSplit, Member, Organization, Payment, Photo, Role, PayMethod,
 } from './types'
 import { demoBackend } from './demo'
 
@@ -75,6 +75,10 @@ export interface Backend {
   updateCost(id: string, patch: Partial<Pick<JobCost, 'planned' | 'amount' | 'vendor' | 'category' | 'spent_on'>>): Promise<void>
   deleteCost(id: string): Promise<void>
   receiptUrl(path: string): Promise<string | null>
+
+  splits(orgId: string): Promise<LeadSplit[]>
+  /** Replace a lead's split; pass [] to go back to one rep. */
+  setSplits(orgId: string, leadId: string, rows: { user_id: string; share: number }[]): Promise<void>
 }
 
 export type NewCost = { org_id: string; lead_id: string; vendor: string; category: CostCategory; amount: number; planned: boolean; spent_on: string | null; note: string | null }
@@ -242,6 +246,15 @@ function supabaseBackend(sb: SupabaseClient): Backend {
     async receiptUrl(path) {
       const { data } = await sb.storage.from('job-photos').createSignedUrl(path, 3600)
       return data?.signedUrl ?? null
+    },
+
+    async splits(orgId) {
+      const rows = check(await sb.from('lead_splits').select('lead_id, user_id, share').eq('org_id', orgId)) as LeadSplit[]
+      return rows.map(r => ({ ...r, share: Number(r.share) }))
+    },
+    async setSplits(orgId, leadId, rows) {
+      check(await sb.from('lead_splits').delete().eq('lead_id', leadId))
+      if (rows.length) check(await sb.from('lead_splits').insert(rows.map(r => ({ ...r, lead_id: leadId, org_id: orgId }))))
     },
   }
 }

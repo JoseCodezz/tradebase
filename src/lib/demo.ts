@@ -2,17 +2,17 @@
 // clicked through before Supabase is connected. Mirrors the database triggers.
 import { crewLead, type Backend } from './api'
 import type {
-  Activity, Assignment, Followup, Invite, JobCost, JobStep, Lead, Member, Organization, Payment, Photo, Stage,
+  Activity, Assignment, Followup, Invite, JobCost, JobStep, Lead, LeadSplit, Member, Organization, Payment, Photo, Stage,
 } from './types'
 
 interface DB {
   orgs: Organization[]; members: Member[]; invites: Invite[]; leads: Lead[]
   followups: Followup[]; activities: Activity[]; photos: Photo[]; payments: Payment[]
   assignments: Assignment[]; userId: string | null
-  steps: JobStep[]; costs: JobCost[]
+  steps: JobStep[]; costs: JobCost[]; splits: LeadSplit[]
 }
 
-const KEY = 'tradebase-demo-v5'
+const KEY = 'tradebase-demo-v6'
 const uid = () => crypto.randomUUID()
 const today = () => new Date().toISOString().slice(0, 10)
 const addDays = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -31,7 +31,7 @@ function seed(): DB {
       { org_id: ORG, user_id: OFFICE, role: 'office', display_name: 'Front office', phone: null, active: true },
       { org_id: ORG, user_id: CREW, role: 'crew', display_name: 'Crew A', phone: null, active: true },
     ],
-    invites: [], leads: [], followups: [], activities: [], photos: [], payments: [], assignments: [], steps: [], costs: [],
+    invites: [], leads: [], followups: [], activities: [], photos: [], payments: [], assignments: [], steps: [], costs: [], splits: [],
     userId: null,
   }
   const mk = (name: string, addr: string, city: string, val: number, rep: string, stage: Stage, age: number, src: string) => {
@@ -77,6 +77,9 @@ function seed(): DB {
   )
   db.assignments.push({ lead_id: linda.id, user_id: CREW, org_id: ORG, pay_amount: 5200, paid_out: false })
   db.assignments.push({ lead_id: james.id, user_id: CREW, org_id: ORG, pay_amount: 3900, paid_out: false })
+
+  // Robert's job was sold by Barion and Jose together
+  db.splits.push({ lead_id: robert.id, user_id: BARION, share: 50 }, { lead_id: robert.id, user_id: ME, share: 50 })
 
   // job checklist progress and costs
   const step = (l: Lead, key: string, note: string | null = null) =>
@@ -250,5 +253,12 @@ export function demoBackend(): Backend {
     async updateCost(id, patch) { Object.assign(db.costs.find(c => c.id === id)!, patch); save() },
     async deleteCost(id) { db.costs = db.costs.filter(c => c.id !== id); save() },
     async receiptUrl(path) { return receipts.get(path) ?? null },
+    async splits(orgId) {
+      const ids = new Set(db.leads.filter(l => l.org_id === orgId).map(l => l.id))
+      return clone(db.splits.filter(s => ids.has(s.lead_id)))
+    },
+    async setSplits(_orgId, leadId, rows) {
+      db.splits = db.splits.filter(s => s.lead_id !== leadId).concat(rows.map(r => ({ ...r, lead_id: leadId }))); save()
+    },
   }
 }

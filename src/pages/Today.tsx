@@ -5,9 +5,10 @@ import { useStore, money, todayISO } from '../lib/store'
 import { api } from '../lib/api'
 import { dueLabel, OUTCOMES } from '../components/FollowupItem'
 import { WON_STAGES, stageLabel } from '../lib/types'
+import { onLead, repNames, shareOf } from '../lib/credit'
 
 export default function Today() {
-  const { me, leads, followups, payments, members, memberName, refresh } = useStore()
+  const { me, leads, followups, payments, members, splits, memberName, refresh } = useStore()
   const [params, setParams] = useSearchParams()
   const [rep, setRep] = useState<string>(me?.role === 'rep' ? me.user_id : 'all')
   const [curId, setCurId] = useState<string | null>(null)
@@ -24,13 +25,15 @@ export default function Today() {
     .sort((a, b) => a.due_on.localeCompare(b.due_on))
   const doneToday = followups.filter(f => f.done_at?.slice(0, 10) === t && mine(f.assigned_to)).length
   const overdue = dueNow.filter(f => f.due_on < t).length
-  const newToday = leads.filter(l => l.created_at.slice(0, 10) === t && mine(l.assigned_rep))
+  const onIt = (l: (typeof leads)[number]) => rep === 'all' || onLead(l, splits, rep)
+  const share = (l: (typeof leads)[number]) => rep === 'all' ? 1 : shareOf(l, splits, rep)
+  const newToday = leads.filter(l => l.created_at.slice(0, 10) === t && onIt(l))
   const appts = leads
-    .filter(l => l.appointment_at && l.appointment_at.slice(0, 10) === t && mine(l.assigned_rep))
+    .filter(l => l.appointment_at && l.appointment_at.slice(0, 10) === t && onIt(l))
     .sort((a, b) => a.appointment_at!.localeCompare(b.appointment_at!))
   const month = t.slice(0, 7)
-  const soldMonth = leads.filter(l => WON_STAGES.includes(l.stage) && l.sold_at?.slice(0, 7) === month && mine(l.assigned_rep))
-  const cashMonth = payments.filter(p => p.received_on.slice(0, 7) === month && mine(leadById.get(p.lead_id)?.assigned_rep ?? null))
+  const soldMonth = leads.filter(l => WON_STAGES.includes(l.stage) && l.sold_at?.slice(0, 7) === month && onIt(l))
+  const cashMonth = payments.filter(p => p.received_on.slice(0, 7) === month && leadById.has(p.lead_id) && onIt(leadById.get(p.lead_id)!))
 
   // who is behind on follow-ups (for the office to nudge)
   const behind = members.filter(m => m.role !== 'crew').map(m => ({
@@ -125,8 +128,8 @@ export default function Today() {
       <div className="kpis">
         <div className="tile"><span>New leads today</span><b>{newToday.length}</b><small>{newToday.filter(l => l.stage === 'new').length} need a first call</small></div>
         <div className="tile"><span>Late</span><b className={overdue ? 'red' : ''}>{overdue}</b><small>{doneToday} done today</small></div>
-        <div className="tile"><span>Sold this month</span><b>{money(soldMonth.reduce((s, l) => s + (l.sold_value ?? 0), 0))}</b><small>{soldMonth.length} jobs</small></div>
-        <div className="tile"><span>Collected</span><b>{money(cashMonth.reduce((s, p) => s + p.amount, 0))}</b><small>{cashMonth.length} payments this month</small></div>
+        <div className="tile"><span>Sold this month</span><b>{money(soldMonth.reduce((s, l) => s + (l.sold_value ?? 0) * share(l), 0))}</b><small>{soldMonth.length} jobs</small></div>
+        <div className="tile"><span>Collected</span><b>{money(cashMonth.reduce((s, p) => s + p.amount * share(leadById.get(p.lead_id)!), 0))}</b><small>{cashMonth.length} payments this month</small></div>
       </div>
 
       <div className="two-col">
@@ -151,7 +154,7 @@ export default function Today() {
             {appts.length === 0 ? <div className="empty small">No appointments today.</div> : appts.map(l => (
               <button key={l.id} className="q-item" onClick={() => open(l.id)}>
                 <span className="q-time">{new Date(l.appointment_at!).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
-                <span className="grow"><span className="q-who">{l.customer_name}</span><span className="q-sub">{[l.address, l.city].filter(Boolean).join(', ')} · {memberName(l.assigned_rep)}</span></span>
+                <span className="grow"><span className="q-who">{l.customer_name}</span><span className="q-sub">{[l.address, l.city].filter(Boolean).join(', ')} · {repNames(l, splits, memberName)}</span></span>
               </button>
             ))}
           </div>
@@ -173,7 +176,7 @@ export default function Today() {
             <div className="section-title"><h2>New today</h2></div>
             {newToday.length === 0 ? <div className="empty small">No new leads yet today.</div> : newToday.map(l => (
               <button key={l.id} className="q-item" onClick={() => open(l.id)}>
-                <span className="grow"><span className="q-who">{l.customer_name}</span><span className="q-sub">{l.source ?? 'Unknown source'} · {memberName(l.assigned_rep)}</span></span>
+                <span className="grow"><span className="q-who">{l.customer_name}</span><span className="q-sub">{l.source ?? 'Unknown source'} · {repNames(l, splits, memberName)}</span></span>
                 <span className={'pill ' + (l.stage === 'new' ? 'red' : 'green')}>{stageLabel(l.stage)}</span>
               </button>
             ))}
