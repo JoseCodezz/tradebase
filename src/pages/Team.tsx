@@ -1,23 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { useStore, money, todayISO } from '../lib/store'
+import { PERIODS, since as periodStart, type Period } from '../lib/period'
 import { WON_STAGES, type Invite, type Role } from '../lib/types'
 import { onLead, repShares, shareOf } from '../lib/credit'
 import Leaderboard from '../components/Leaderboard'
 import Avatar from '../components/Avatar'
 
-const PERIODS = [
-  { id: 'month', label: 'This month', days: 0 },
-  { id: '90', label: 'Last 90 days', days: 90 },
-  { id: 'all', label: 'All time', days: 99999 },
-]
-
 export default function Team() {
   const { leads, payments, followups, members, splits, org, can, refresh, reloadSession } = useStore()
-  const [period, setPeriod] = useState('month')
+  const [period, setPeriod] = useState<Period>('month')
+  const [tab, setTab] = useState<'board' | 'stats' | 'people'>('board')
   const t = todayISO()
-  const p = PERIODS.find(x => x.id === period)!
-  const since = p.id === 'month' ? t.slice(0, 7) + '-01' : new Date(Date.now() - p.days * 86400000).toISOString().slice(0, 10)
+  const since = periodStart(period)
   const inPeriod = leads.filter(l => l.created_at.slice(0, 10) >= since)
 
   const reps = members.filter(m => m.role !== 'crew')
@@ -56,15 +51,23 @@ export default function Team() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <div><h1>Team & stats</h1><p>Who's closing, who's behind, and where the leads come from.</p></div>
-        <div className="journey" style={{ margin: 0 }}>
-          {PERIODS.map(x => <button key={x.id} className={period === x.id ? 'on' : ''} onClick={() => setPeriod(x.id)}>{x.label}</button>)}
+      <div className="team-head">
+        <h1>Team</h1>
+        <div className="period-seg" role="radiogroup" aria-label="Time period">
+          {PERIODS.map(x => <button key={x.id} role="radio" aria-checked={period === x.id} className={period === x.id ? 'on' : ''} onClick={() => setPeriod(x.id)}>{x.label}</button>)}
         </div>
       </div>
+      <nav className="team-tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'board'} className={tab === 'board' ? 'on' : ''} onClick={() => setTab('board')}>Leaderboard</button>
+        <button role="tab" aria-selected={tab === 'stats'} className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>Stats</button>
+        {can('owner', 'office') && <button role="tab" aria-selected={tab === 'people'} className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>People</button>}
+      </nav>
 
-      <Leaderboard />
+      {tab === 'board' && <Leaderboard period={period} />}
 
+      {tab === 'people' && can('owner', 'office') && <People orgId={org!.id} onChange={async () => { await refresh(); await reloadSession() }} />}
+
+      {tab === 'stats' && <>
       <div className="kpis">
         <div className="card pad kpi"><div className="num">{tot.leads}</div><div>Leads</div></div>
         <div className="card pad kpi"><div className="num">{tot.leads ? Math.round((tot.won / tot.leads) * 100) : 0}%</div><div>Lead → sold</div><div className="small muted">{tot.won} jobs sold</div></div>
@@ -88,19 +91,17 @@ export default function Team() {
           </tbody>
         </table>
       </div>
-      <p className="small muted" style={{ marginTop: -8 }}>Close rate = sold ÷ (sold + lost) for leads created in the period. Jobs sold together count as a sale for each rep; revenue and collected are split by each rep's share, so they add up to the company total.</p>
+      <p className="small muted" style={{ marginTop: -8 }}>Leads, estimates and close rate count leads created in the period; close rate = sold ÷ (sold + lost). Jobs sold together count as a sale for each rep; revenue and collected are split by each rep's share, so they add up to the company total.</p>
 
-      <div className="two-col">
-        <div className="card pad">
+      <div className="card pad">
           <div className="section-title"><h2>Lead sources</h2></div>
           {sources.length === 0 ? <div className="empty small">No leads in this period.</div> : (
             <table className="tbl"><thead><tr><th>Source</th><th className="num">Leads</th><th className="num">Sold</th><th className="num">Rate</th></tr></thead>
               <tbody>{sources.map(([k, v]) => <tr key={k}><td>{k}</td><td className="num">{v.n}</td><td className="num">{v.won}</td><td className="num">{Math.round((v.won / v.n) * 100)}%</td></tr>)}</tbody>
             </table>
           )}
-        </div>
-        {can('owner', 'office') && <People orgId={org!.id} onChange={async () => { await refresh(); await reloadSession() }} />}
       </div>
+      </>}
     </div>
   )
 }

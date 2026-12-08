@@ -12,7 +12,7 @@ interface DB {
   steps: JobStep[]; costs: JobCost[]; splits: LeadSplit[]
 }
 
-const KEY = 'tradebase-demo-v8'
+const KEY = 'tradebase-demo-v9'
 const uid = () => crypto.randomUUID()
 const today = () => new Date().toISOString().slice(0, 10)
 const addDays = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -28,6 +28,8 @@ function seed(): DB {
       { org_id: ORG, user_id: ME, role: 'owner', display_name: 'Jose Pomavilla', phone: null, active: true },
       { org_id: ORG, user_id: BARION, role: 'rep', display_name: 'Barion', phone: null, active: true },
       { org_id: ORG, user_id: LOGAN, role: 'rep', display_name: 'Logan', phone: null, active: true },
+      { org_id: ORG, user_id: 'u-marcus', role: 'rep', display_name: 'Marcus Reyes', phone: null, active: true },
+      { org_id: ORG, user_id: 'u-ava', role: 'rep', display_name: 'Ava Chen', phone: null, active: true },
       { org_id: ORG, user_id: OFFICE, role: 'office', display_name: 'Front office', phone: null, active: true },
       { org_id: ORG, user_id: CREW, role: 'crew', display_name: 'Crew A', phone: null, active: true },
     ],
@@ -64,6 +66,8 @@ function seed(): DB {
   kate.job_type = 'Permanent lighting'; kate.sold_value = 6200; kate.sold_at = daysAgo(1)
   const ben = mk('Ben Carter', '88 Lake St', 'Milford, MA', 9400, LOGAN, 'sold', 2, 'Referral')
   ben.job_type = 'Siding'; ben.sold_value = 9400; ben.sold_at = daysAgo(3)
+  const tom = mk('Tom Bradley', '3 Oak Ct', 'Upton, MA', 8700, 'u-marcus', 'sold', 3, 'Door knock')
+  tom.sold_value = 8700; tom.sold_at = daysAgo(3)
   mk('Emily Parker', '7 Willow Ln', 'Bolton, MA', 9800, BARION, 'lost', 6, 'Website').lost_reason = 'Went with cheaper bid'
 
   for (const l of db.leads) {
