@@ -586,3 +586,4 @@ table.tbl { width: 100%; border-collapse: collapse; }
 @media (max-width: 860px) { .top .brand-logo { height: 38px !important; } }
 .login-logo-sm { display: none; }
 @media (max-width: 860px) { .login-logo-sm { display: flex; justify-content: center; margin-bottom: 18px; } }
+.onboard-email { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-weight: 600; word-break: break-all; }
