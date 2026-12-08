@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Home } from 'lucide-react'
 import { StoreProvider, useStore } from './lib/store'
+import BrandLogo from './components/BrandLogo'
 import Layout from './Layout'
 import Login from './pages/Login'
 import SetPassword from './pages/SetPassword'
@@ -18,7 +18,7 @@ function Gate() {
   const [needsPassword, setNeedsPassword] = useState(PASSWORD_LINK)
   if (loading) return (
     <div className="splash">
-      <span className="brand-mark" style={{ width: 52, height: 52, borderRadius: 13 }}><Home size={26} color="#fff" /></span>
+      <span className="splash-logo"><BrandLogo height={96} /></span>
     </div>
   )
   if (!user) return <Login />

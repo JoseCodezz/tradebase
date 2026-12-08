@@ -1,5 +1,5 @@
+import BrandLogo from '../components/BrandLogo'
 import { useState, type FormEvent } from 'react'
-import { Home } from 'lucide-react'
 import { api, DEMO, LINK_ERROR } from '../lib/api'
 
 export default function Login() {
@@ -24,11 +24,12 @@ export default function Login() {
   return (
     <div className="login">
       <div className="login-art">
-        <div className="brand"><span className="brand-mark"><Home size={17} /></span>tradebase</div>
+        <div className="brand"><BrandLogo height={120} /></div>
         <h1>Every lead, a next step.</h1>
         <p className="muted">From the first call to the final payment.</p>
       </div>
       <div className="login-form">
+        <div className="login-logo-sm"><BrandLogo height={96} /></div>
         <form onSubmit={submit}>
           <h1 className="serif" style={{ fontSize: 30 }}>{mode === 'in' ? 'Welcome back' : mode === 'reset' ? 'Reset your password' : 'Create your account'}</h1>
           <p className="muted" style={{ margin: 0 }}>

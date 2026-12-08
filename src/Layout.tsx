@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarCheck, Columns3, Home, Plus, Users, ListChecks, HardHat, Search } from 'lucide-react'
+import { CalendarCheck, Columns3, Plus, Users, ListChecks, HardHat, Search } from 'lucide-react'
 import { useStore, todayISO } from './lib/store'
 import { DEMO } from './lib/api'
 import LeadDrawer from './components/LeadDrawer'
 import AddLead from './components/AddLead'
 import Avatar from './components/Avatar'
+import BrandLogo from './components/BrandLogo'
 import Profile from './components/Profile'
 
 export const initials = (name: string) => name.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase()
@@ -63,12 +64,12 @@ export default function Layout() {
     <div className="shell">
       <header className="top">
         <div className="top-org">
-          <span className="brand-mark"><Home size={16} /></span>
-          {orgs.length > 1 ? (
+          <BrandLogo height={46} />
+          {orgs.length > 1 && (
             <select value={org?.id} onChange={e => switchOrg(e.target.value)} aria-label="Company">
               {orgs.map(o => <option key={o.org_id} value={o.org_id}>{o.organization.name}</option>)}
             </select>
-          ) : <span className="org-name">{org?.name}</span>}
+          )}
         </div>
 
         {/* computers: plain header links */}
