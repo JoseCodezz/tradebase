@@ -75,7 +75,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!org || !me) return
     const staff = me.role !== 'crew'
     const [m, l, f, p, a, st, co] = await Promise.all([
-      api.members(org.id), api.leads(org.id),
+      api.members(org.id), staff ? api.leads(org.id) : api.crewJobs(org.id),
       staff ? api.followups(org.id) : Promise.resolve([]),
       staff ? api.payments(org.id) : Promise.resolve([]),
       api.assignments(org.id),

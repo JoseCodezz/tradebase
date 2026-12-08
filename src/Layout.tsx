@@ -112,7 +112,7 @@ export default function Layout() {
       </header>
 
       {/* phones and tablets: floating pill at the bottom */}
-      <nav className="fnav" aria-label="Main">
+      {!crew && <nav className="fnav" aria-label="Main">
         <div className="fnav-tabs" ref={tabs}>
           <span className="fnav-pill" ref={pill} />
           {crew ? (
@@ -127,7 +127,7 @@ export default function Layout() {
           )}
         </div>
         {!crew && <button className="fnav-add" onClick={() => setAdding(true)} aria-label="Add lead"><Plus size={22} /></button>}
-      </nav>
+      </nav>}
 
       <div className="main">
         {DEMO && <div className="demo-banner">Demo mode — sample data stored only in this browser. Connect Supabase to go live.</div>}
@@ -140,7 +140,7 @@ export default function Layout() {
         )}
       </div>
 
-      {leadId && <LeadDrawer id={leadId} onClose={close} />}
+      {leadId && !crew && <LeadDrawer id={leadId} onClose={close} />}
       {adding && <AddLead onClose={() => setAdding(false)} />}
     </div>
   )

@@ -1,6 +1,6 @@
 // Demo backend: runs entirely in the browser with sample data so the app can be
 // clicked through before Supabase is connected. Mirrors the database triggers.
-import type { Backend } from './api'
+import { crewLead, type Backend } from './api'
 import type {
   Activity, Assignment, Followup, Invite, JobCost, JobStep, Lead, Member, Organization, Payment, Photo, Stage,
 } from './types'
@@ -12,7 +12,7 @@ interface DB {
   steps: JobStep[]; costs: JobCost[]
 }
 
-const KEY = 'tradebase-demo-v3'
+const KEY = 'tradebase-demo-v4'
 const uid = () => crypto.randomUUID()
 const today = () => new Date().toISOString().slice(0, 10)
 const addDays = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -75,6 +75,7 @@ function seed(): DB {
     { id: uid(), lead_id: robert.id, amount: 22300, method: 'check', received_on: addDays(-5), note: 'Paid in full', recorded_by: BARION },
   )
   db.assignments.push({ lead_id: linda.id, user_id: CREW, org_id: ORG, pay_amount: 5200, paid_out: false })
+  db.assignments.push({ lead_id: james.id, user_id: CREW, org_id: ORG, pay_amount: 3900, paid_out: false })
 
   // job checklist progress and costs
   const step = (l: Lead, key: string, note: string | null = null) =>
@@ -117,7 +118,8 @@ export function demoBackend(): Backend {
   return {
     async currentUser() { return db.userId ? { id: db.userId, email: 'jose@safehomeroofs.com' } : null },
     onAuthChange(cb) { listeners.add(cb); return () => listeners.delete(cb) },
-    async signIn() { await wait(); db.userId = ME; save(); listeners.forEach(f => f()) },
+    // demo: sign in with an email containing "crew" to see the crew's view
+    async signIn(email) { await wait(); db.userId = /crew/i.test(email) ? CREW : ME; save(); listeners.forEach(f => f()) },
     async signUp() { await wait(); db.userId = ME; save(); listeners.forEach(f => f()) },
     async signOut() { db.userId = null; save(); listeners.forEach(f => f()) },
 
@@ -143,6 +145,10 @@ export function demoBackend(): Backend {
     async updateOrg(orgId, patch) { Object.assign(db.orgs.find(o => o.id === orgId)!, patch); save() },
 
     async leads(orgId) { await wait(); return clone(db.leads.filter(l => l.org_id === orgId)) },
+    async crewJobs(orgId) {
+      const mine = new Set(db.assignments.filter(a => a.user_id === db.userId).map(a => a.lead_id))
+      return db.leads.filter(l => l.org_id === orgId && mine.has(l.id)).map(l => crewLead(l))
+    },
     async createLead(input) {
       const l: Lead = {
         phone: null, email: null, address: null, city: null, source: null, job_type: 'Roof replacement',
@@ -192,7 +198,10 @@ export function demoBackend(): Backend {
       db.activities.push({ id: uid(), lead_id: leadId, author: db.userId, kind: 'note', body, created_at: new Date().toISOString() }); save()
     },
 
-    async photos(leadId) { return db.photos.filter(p => p.lead_id === leadId) },
+    async photos(leadId) {
+      const crew = db.members.find(m => m.user_id === db.userId)?.role === 'crew'
+      return db.photos.filter(p => p.lead_id === leadId && !(crew && p.phase === 'document'))
+    },
     async uploadPhoto(_orgId, leadId, file, phase, caption) {
       db.photos.unshift({
         id: uid(), lead_id: leadId, storage_path: file.name, caption: caption || null, phase,

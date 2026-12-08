@@ -1,33 +1,89 @@
-import { useSearchParams } from 'react-router-dom'
-import { AlertTriangle, MapPin } from 'lucide-react'
-import { useStore, money } from '../lib/store'
-import { stageLabel } from '../lib/types'
+import { useEffect, useState } from 'react'
+import { AlertTriangle, Camera, ChevronDown, MapPin, Navigation } from 'lucide-react'
+import { api } from '../lib/api'
+import { useStore } from '../lib/store'
+import type { Lead, Photo } from '../lib/types'
 
-/** What a crew member sees: only the jobs they're assigned to. */
+/** What a crew member sees: the jobs they're on, where to go, and a place to add photos. */
 export default function CrewJobs() {
-  const { leads, assignments, me } = useStore()
-  const [params, setParams] = useSearchParams()
-  const mine = assignments.filter(a => a.user_id === me?.user_id)
-  const jobs = leads.filter(l => mine.some(a => a.lead_id === l.id))
+  const { leads, me } = useStore()
+  const first = me?.display_name.split(' ')[0]
 
   return (
-    <div className="page">
-      <div className="page-head"><div><h1>My jobs</h1><p>Read the scope before starting. Add photos as you work.</p></div></div>
-      {jobs.length === 0 && <div className="card empty">No jobs assigned to you yet.</div>}
-      <div className="stack" style={{ gap: 14 }}>
-        {jobs.map(l => {
-          const a = mine.find(x => x.lead_id === l.id)!
-          return (
-            <div key={l.id} className="card pad stack" onClick={() => { params.set('lead', l.id); setParams(params) }} style={{ cursor: 'pointer' }}>
-              <div className="row between"><div className="tiny">{l.job_type}</div><span className="pill amber">{stageLabel(l.stage)}</span></div>
-              <div style={{ fontSize: 18, fontWeight: 600 }}>{l.customer_name}</div>
-              <div className="row small muted" style={{ gap: 4 }}><MapPin size={13} />{l.address}, {l.city}</div>
-              {l.scope_warnings && <div className="warn-box small"><AlertTriangle size={15} />{l.scope_warnings}</div>}
-              <div className="small muted">Your pay: {money(a.pay_amount)} · {a.paid_out ? 'Paid out' : 'Not paid yet'}</div>
-            </div>
-          )
-        })}
+    <div className="page crew">
+      <div className="page-head"><div><h1>{first ? `Hi ${first}.` : 'My jobs'}</h1><p>{leads.length === 0 ? 'No jobs assigned to you yet.' : `You're on ${leads.length} ${leads.length === 1 ? 'job' : 'jobs'}. Take photos as you work.`}</p></div></div>
+      <div className="crew-list">
+        {leads.map(l => <CrewJob key={l.id} lead={l} />)}
       </div>
     </div>
+  )
+}
+
+const PHASES: [string, string][] = [['before', 'Before'], ['during', 'During'], ['after', 'After'], ['damage', 'Damage']]
+
+function CrewJob({ lead }: { lead: Lead }) {
+  const { org } = useStore()
+  const [photos, setPhotos] = useState<Photo[]>([])
+  const [phase, setPhase] = useState('before')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [scope, setScope] = useState(false)
+  const place = [lead.address, lead.city].filter(Boolean).join(', ')
+  const load = () => api.photos(lead.id).then(setPhotos)
+  useEffect(() => { load() }, [lead.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function upload(files: FileList | null) {
+    if (!files?.length) return
+    setBusy(true); setErr('')
+    try { for (const f of Array.from(files)) await api.uploadPhoto(org!.id, lead.id, f, phase, '') }
+    catch (e) { setErr((e as Error).message) }
+    setBusy(false); load()
+  }
+
+  return (
+    <article className="crew-job">
+      <div className="crew-top">
+        <div className="small" style={{ opacity: .8 }}>{lead.job_type}</div>
+        <h2>{lead.address || 'Address not added yet'}</h2>
+        {lead.city && <div className="crew-city">{lead.city}</div>}
+        {place && (
+          <a className="pbtn white" href={`https://maps.google.com/?q=${encodeURIComponent(place)}`} target="_blank" rel="noreferrer">
+            <Navigation size={17} />Directions
+          </a>
+        )}
+      </div>
+
+      {lead.scope_warnings && (
+        <div className="crew-warn"><AlertTriangle size={20} style={{ flexShrink: 0 }} /><div><b>Do not:</b> {lead.scope_warnings}</div></div>
+      )}
+      {lead.scope_of_work && (
+        <div className="crew-scope">
+          <button onClick={() => setScope(!scope)} aria-expanded={scope}><MapPin size={16} />What we're doing on this job<ChevronDown size={16} style={{ marginLeft: 'auto', transform: scope ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} /></button>
+          {scope && <p>{lead.scope_of_work}</p>}
+        </div>
+      )}
+
+      <div className="crew-photos">
+        <div className="seg-mini" role="radiogroup" aria-label="Photo type">
+          {PHASES.map(([k, label]) => <button key={k} role="radio" aria-checked={phase === k} className={phase === k ? 'on' : ''} onClick={() => setPhase(k)}>{label}</button>)}
+        </div>
+        <label className="pbtn black crew-add">
+          <Camera size={19} />{busy ? 'Uploading…' : `Add ${phase} photos`}
+          <input type="file" accept="image/*" multiple capture="environment" hidden onChange={e => upload(e.target.files)} />
+        </label>
+        {err && <div className="error">{err}</div>}
+        {photos.length > 0 && (
+          <div className="crew-grid">
+            {photos.map(p => (
+              <a key={p.id} href={p.url} target="_blank" rel="noreferrer">
+                {p.url ? <img src={p.url} alt={p.phase} /> : <span />}
+                <em>{p.phase}</em>
+              </a>
+            ))}
+          </div>
+        )}
+        <div className="small muted">{photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'} on this job` : 'No photos yet.'}</div>
+      </div>
+    </article>
   )
 }
