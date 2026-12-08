@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type {
-  Activity, Assignment, Followup, Invite, Lead, Member, Organization, Payment, Photo, Role, PayMethod,
+  Activity, Assignment, CostCategory, Followup, Invite, JobCost, JobStep, Lead, Member, Organization, Payment, Photo, Role, PayMethod,
 } from './types'
 import { demoBackend } from './demo'
 
@@ -65,7 +65,17 @@ export interface Backend {
   assign(a: { org_id: string; lead_id: string; user_id: string; pay_amount: number | null }): Promise<void>
   unassign(leadId: string, userId: string): Promise<void>
   setPaidOut(leadId: string, userId: string, paid: boolean): Promise<void>
+
+  jobSteps(orgId: string): Promise<JobStep[]>
+  setStep(orgId: string, leadId: string, key: string, patch: { done?: boolean; note?: string | null }): Promise<void>
+  jobCosts(orgId: string): Promise<JobCost[]>
+  addCost(c: NewCost, receipt?: File | null): Promise<void>
+  updateCost(id: string, patch: Partial<Pick<JobCost, 'planned' | 'amount' | 'vendor' | 'category' | 'spent_on'>>): Promise<void>
+  deleteCost(id: string): Promise<void>
+  receiptUrl(path: string): Promise<string | null>
 }
+
+export type NewCost = { org_id: string; lead_id: string; vendor: string; category: CostCategory; amount: number; planned: boolean; spent_on: string | null; note: string | null }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function check(res: { data: any; error: { message: string } | null }): any {
@@ -187,6 +197,35 @@ function supabaseBackend(sb: SupabaseClient): Backend {
     },
     async setPaidOut(leadId, userId, paid) {
       check(await sb.from('job_assignments').update({ paid_out: paid }).eq('lead_id', leadId).eq('user_id', userId))
+    },
+
+    async jobSteps(orgId) { return check(await sb.from('job_steps').select('*').eq('org_id', orgId)) },
+    async setStep(orgId, leadId, key, patch) {
+      const u = await this.currentUser()
+      const row: Record<string, unknown> = { org_id: orgId, lead_id: leadId, step_key: key }
+      if (patch.done !== undefined) { row.done_at = patch.done ? new Date().toISOString() : null; row.done_by = patch.done ? u?.id : null }
+      if (patch.note !== undefined) row.note = patch.note
+      check(await sb.from('job_steps').upsert(row, { onConflict: 'lead_id,step_key' }))
+    },
+    async jobCosts(orgId) {
+      const rows = check(await sb.from('job_costs').select('*').eq('org_id', orgId).order('created_at', { ascending: false }))
+      return (rows as JobCost[]).map(r => ({ ...r, amount: Number(r.amount) }))
+    },
+    async addCost(c, receipt) {
+      let receipt_path: string | null = null
+      if (receipt) {
+        const ext = receipt.name.split('.').pop() || 'jpg'
+        receipt_path = `${c.org_id}/${c.lead_id}/receipts/${crypto.randomUUID()}.${ext}`
+        const { error } = await sb.storage.from('job-photos').upload(receipt_path, receipt, { contentType: receipt.type })
+        if (error) throw new Error(error.message)
+      }
+      check(await sb.from('job_costs').insert({ ...c, receipt_path }))
+    },
+    async updateCost(id, patch) { check(await sb.from('job_costs').update(patch).eq('id', id)) },
+    async deleteCost(id) { check(await sb.from('job_costs').delete().eq('id', id)) },
+    async receiptUrl(path) {
+      const { data } = await sb.storage.from('job-photos').createSignedUrl(path, 3600)
+      return data?.signedUrl ?? null
     },
   }
 }
