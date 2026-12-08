@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
+import { onLead, repNames } from '../lib/credit'
 import { useStore, money } from '../lib/store'
 import { STAGES, stageLabel, type Stage } from '../lib/types'
 
 export default function Leads() {
-  const { leads, memberName, members } = useStore()
+  const { leads, memberName, members, splits } = useStore()
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
   const [stage, setStage] = useState<'all' | Stage>('all')
   const [rep, setRep] = useState('all')
   const rows = leads.filter(l =>
-    (stage === 'all' || l.stage === stage) && (rep === 'all' || l.assigned_rep === rep) &&
+    (stage === 'all' || l.stage === stage) && (rep === 'all' || onLead(l, splits, rep)) &&
     (!q || `${l.customer_name} ${l.address ?? ''} ${l.city ?? ''} ${l.phone ?? ''}`.toLowerCase().includes(q.toLowerCase())))
 
   return (
@@ -36,7 +37,7 @@ export default function Leads() {
                 <td><b style={{ fontWeight: 500 }}>{l.customer_name}</b><div className="small muted">{l.phone}</div></td>
                 <td className="hide-sm muted">{[l.address, l.city].filter(Boolean).join(', ')}</td>
                 <td><span className={'pill ' + (l.stage === 'lost' ? '' : l.stage === 'paid' ? 'green' : l.stage === 'new' ? 'red' : 'amber')}>{stageLabel(l.stage)}</span></td>
-                <td className="hide-sm">{memberName(l.assigned_rep)}</td>
+                <td className="hide-sm">{repNames(l, splits, memberName)}</td>
                 <td className="hide-sm muted">{l.source}</td>
                 <td className="num">{money(l.sold_value ?? l.estimated_value)}</td>
                 <td className="hide-sm muted">{new Date(l.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>

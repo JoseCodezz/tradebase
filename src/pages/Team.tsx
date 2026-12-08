@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { useStore, money, todayISO } from '../lib/store'
 import { WON_STAGES, type Invite, type Role } from '../lib/types'
+import { onLead, repShares, shareOf } from '../lib/credit'
 
 const PERIODS = [
   { id: 'month', label: 'This month', days: 0 },
@@ -10,7 +11,7 @@ const PERIODS = [
 ]
 
 export default function Team() {
-  const { leads, payments, followups, members, org, can, refresh, reloadSession } = useStore()
+  const { leads, payments, followups, members, splits, org, can, refresh, reloadSession } = useStore()
   const [period, setPeriod] = useState('month')
   const t = todayISO()
   const p = PERIODS.find(x => x.id === period)!
@@ -18,23 +19,35 @@ export default function Team() {
   const inPeriod = leads.filter(l => l.created_at.slice(0, 10) >= since)
 
   const reps = members.filter(m => m.role !== 'crew')
+  const price = (l: (typeof leads)[number]) => l.sold_value ?? l.estimated_value ?? 0
+  const leadById = new Map(leads.map(l => [l.id, l]))
+  // A job two reps sold together counts as a sale for each of them, but the
+  // revenue and cash are split by their shares, so the totals still add up.
   const stats = [...reps.map(m => m.user_id), null].map(uid => {
-    const mine = inPeriod.filter(l => l.assigned_rep === uid)
+    const mine = inPeriod.filter(l => onLead(l, splits, uid))
     const won = mine.filter(l => WON_STAGES.includes(l.stage))
     const lost = mine.filter(l => l.stage === 'lost')
     const estimates = mine.filter(l => l.stage === 'estimate_sent' || WON_STAGES.includes(l.stage) || (l.stage === 'lost' && l.estimated_value))
-    const ids = new Set(leads.filter(l => l.assigned_rep === uid).map(l => l.id))
-    const cash = payments.filter(x => ids.has(x.lead_id) && x.received_on >= since).reduce((s, x) => s + x.amount, 0)
+    const cash = payments.filter(x => x.received_on >= since).reduce((s, x) => {
+      const l = leadById.get(x.lead_id); return l ? s + x.amount * shareOf(l, splits, uid) : s
+    }, 0)
     const overdue = followups.filter(f => f.assigned_to === uid && !f.done_at && !f.skipped && f.due_on < t).length
     return {
       uid, name: uid ? members.find(m => m.user_id === uid)!.display_name : 'Unassigned',
       leads: mine.length, estimates: estimates.length, won: won.length,
+      shared: won.filter(l => repShares(l, splits).length > 1).length,
       closeRate: won.length + lost.length ? Math.round((won.length / (won.length + lost.length)) * 100) : null,
-      sold: won.reduce((s, l) => s + (l.sold_value ?? l.estimated_value ?? 0), 0), cash, overdue,
+      sold: won.reduce((s, l) => s + price(l) * shareOf(l, splits, uid), 0), cash, overdue,
     }
   }).filter(s => s.uid || s.leads)
 
-  const tot = stats.reduce((a, s) => ({ leads: a.leads + s.leads, won: a.won + s.won, sold: a.sold + s.sold, cash: a.cash + s.cash }), { leads: 0, won: 0, sold: 0, cash: 0 })
+  // company totals come straight from the jobs, so shared jobs aren't counted twice
+  const wonAll = inPeriod.filter(l => WON_STAGES.includes(l.stage))
+  const tot = {
+    leads: inPeriod.length, won: wonAll.length,
+    sold: wonAll.reduce((s, l) => s + price(l), 0),
+    cash: payments.filter(x => x.received_on >= since && leadById.has(x.lead_id)).reduce((s, x) => s + x.amount, 0),
+  }
   const sources = Object.entries(inPeriod.reduce<Record<string, { n: number; won: number }>>((acc, l) => {
     const k = l.source || 'Unknown'; acc[k] ??= { n: 0, won: 0 }; acc[k].n++; if (WON_STAGES.includes(l.stage)) acc[k].won++; return acc
   }, {})).sort((a, b) => b[1].n - a[1].n)
@@ -62,7 +75,7 @@ export default function Team() {
             {stats.map(s => (
               <tr key={s.uid ?? 'none'}>
                 <td><b style={{ fontWeight: 500 }}>{s.name}</b></td>
-                <td className="num">{s.leads}</td><td className="num">{s.estimates}</td><td className="num">{s.won}</td>
+                <td className="num">{s.leads}</td><td className="num">{s.estimates}</td><td className="num">{s.won}{s.shared > 0 && <span className="small muted"> ({s.shared} shared)</span>}</td>
                 <td className="num">{s.closeRate == null ? '—' : s.closeRate + '%'}</td>
                 <td className="num">{money(s.sold)}</td><td className="num">{money(s.cash)}</td>
                 <td className="num">{s.overdue ? <span className="pill red">{s.overdue}</span> : '0'}</td>
@@ -71,7 +84,7 @@ export default function Team() {
           </tbody>
         </table>
       </div>
-      <p className="small muted" style={{ marginTop: -8 }}>Close rate = sold ÷ (sold + lost) for leads created in the period.</p>
+      <p className="small muted" style={{ marginTop: -8 }}>Close rate = sold ÷ (sold + lost) for leads created in the period. Jobs sold together count as a sale for each rep; revenue and collected are split by each rep's share, so they add up to the company total.</p>
 
       <div className="two-col">
         <div className="card pad">

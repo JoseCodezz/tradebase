@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Search } from 'lucide-react'
 import { api } from '../lib/api'
+import { onLead, repNames } from '../lib/credit'
 import { useStore, money, daysSince, todayISO } from '../lib/store'
 import LostReason from '../components/LostReason'
 import { JOB_STAGES, SALES_STAGES, stageLabel, stageNext, type Lead, type Stage } from '../lib/types'
@@ -13,7 +14,7 @@ const VIEWS: { id: string; label: string; stages: Stage[] }[] = [
 ]
 
 export default function Pipeline() {
-  const { leads, followups, members, memberName, refresh, me } = useStore()
+  const { leads, followups, members, memberName, refresh, me, splits } = useStore()
   const { openAdd } = useOutletContext<{ openAdd: () => void }>()
   const [params, setParams] = useSearchParams()
   const [view, setView] = useState('sales')
@@ -25,7 +26,7 @@ export default function Pipeline() {
   const stages = VIEWS.find(v => v.id === view)!.stages
   const t = todayISO()
   const filtered = leads.filter(l =>
-    (rep === 'all' || l.assigned_rep === rep) &&
+    (rep === 'all' || onLead(l, splits, rep)) &&
     (!q || `${l.customer_name} ${l.address ?? ''} ${l.city ?? ''} ${l.phone ?? ''}`.toLowerCase().includes(q.toLowerCase())))
 
   const nextFollowup = useMemo(() => {
@@ -107,7 +108,7 @@ export default function Pipeline() {
                     <div className="name">{l.customer_name}</div>
                     <div className="small muted">{[l.address, l.city].filter(Boolean).join(', ') || 'No address yet'}</div>
                     <div className="value">{money(l.sold_value ?? l.estimated_value)}</div>
-                    <div className="row between small muted"><span>{memberName(l.assigned_rep)}</span><span>{daysSince(l.stage_changed_at)}d in stage</span></div>
+                    <div className="row between small muted"><span>{repNames(l, splits, memberName)}</span><span>{daysSince(l.stage_changed_at)}d in stage</span></div>
                     <div className="next" style={late ? {} : { color: nf ? 'var(--ink)' : undefined }}>
                       <ArrowRight size={13} />
                       {nf ? `${late ? 'Overdue: ' : nf.due === t ? 'Today: ' : ''}${nf.label}` : stage === 'lost' ? (l.lost_reason || 'No reason noted') : stageNext(stage)}
