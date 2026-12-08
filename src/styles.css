@@ -579,3 +579,10 @@ table.tbl { width: 100%; border-collapse: collapse; }
   .lb-val { font-size: 17px; } .lb-pod.first .lb-val { font-size: 22px; }
   .lb-list li { padding: 10px 12px; gap: 10px; }
 }
+
+/* company logo */
+.brand-logo { display: block; width: auto; flex: none; }
+.splash-logo { animation: pulse 1.1s ease-in-out infinite; }
+@media (max-width: 860px) { .top .brand-logo { height: 38px !important; } }
+.login-logo-sm { display: none; }
+@media (max-width: 860px) { .login-logo-sm { display: flex; justify-content: center; margin-bottom: 18px; } }

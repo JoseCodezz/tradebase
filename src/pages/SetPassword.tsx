@@ -1,5 +1,5 @@
+import BrandLogo from '../components/BrandLogo'
 import { useState, type FormEvent } from 'react'
-import { Home } from 'lucide-react'
 import { api } from '../lib/api'
 import { useStore } from '../lib/store'
 
@@ -24,7 +24,7 @@ export default function SetPassword({ onDone }: { onDone: () => void }) {
   return (
     <div className="login-form" style={{ minHeight: '100%' }}>
       <form onSubmit={submit}>
-        <div className="brand" style={{ color: 'var(--ink)' }}><span className="brand-mark"><Home size={17} color="#fff" /></span>tradebase</div>
+        <div className="brand" style={{ color: 'var(--ink)' }}><BrandLogo height={64} /></div>
         <h1 className="serif" style={{ fontSize: 30 }}>{company ? `Welcome to ${company}` : 'Set your password'}</h1>
         <p className="muted" style={{ margin: 0 }}>Pick a password for {user?.email}. You'll use it to sign in from now on.</p>
         <label className="field">New password<input className="input" type="password" autoComplete="new-password" required value={pw} onChange={e => setPw(e.target.value)} /></label>
