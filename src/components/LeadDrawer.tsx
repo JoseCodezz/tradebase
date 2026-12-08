@@ -3,7 +3,7 @@ import { AlertTriangle, Camera, Check, Hammer, MapPin, Phone, X, Trash2 } from '
 import { api } from '../lib/api'
 import { useStore, money, todayISO } from '../lib/store'
 import { STAGES, type Activity, type Lead, type Photo, type Stage } from '../lib/types'
-import { PHASES, currentPhase, nextStep, phaseIndex } from '../lib/jobFlow'
+import { currentPhase, flowFor, nextStep, phaseIndex } from '../lib/jobFlow'
 import FollowupItem from './FollowupItem'
 import { JOB_TYPES, SOURCES } from './AddLead'
 import LostReason from './LostReason'
@@ -66,8 +66,10 @@ export default function LeadDrawer({ id, onClose }: { id: string; onClose: () =>
 function JobHero({ lead, crew, onClose, del }: { lead: Lead; crew: boolean; onClose: () => void; del: React.ReactNode }) {
   const ctx = useJob(lead)
   const setStep = useSetStep(lead)
+  const { phases } = flowFor(lead)
   const phase = currentPhase(ctx)
-  const pi = phaseIndex(phase)
+  const pi = phaseIndex(lead, phase)
+  const cols = { gridTemplateColumns: `repeat(${phases.length}, 1fr)` }
   const nx = nextStep(ctx, crew)
   const [anim, setAnim] = useState('')
   const [busy, setBusy] = useState(false)
@@ -85,7 +87,7 @@ function JobHero({ lead, crew, onClose, del }: { lead: Lead; crew: boolean; onCl
   return (
     <section className="jhero">
       <div className="jhero-bar">
-        <span className="jtag"><Hammer size={14} />{lead.stage === 'lost' ? 'Lost' : PHASES[pi].label} · {lead.job_type}</span>
+        <span className="jtag"><Hammer size={14} />{lead.stage === 'lost' ? 'Lost' : phases[pi].label} · {lead.job_type}</span>
         <div className="row" style={{ gap: 6 }}>
           {del}
           <button className="jicon" onClick={onClose} aria-label="Close"><X size={18} /></button>
@@ -98,8 +100,8 @@ function JobHero({ lead, crew, onClose, del }: { lead: Lead; crew: boolean; onCl
             {place && <a href={`https://maps.google.com/?q=${encodeURIComponent(place)}`} target="_blank" rel="noreferrer"><MapPin size={15} />{place}</a>}
             {!crew && lead.phone && <a href={`tel:${lead.phone}`}><Phone size={15} />{lead.phone}</a>}
           </div>
-          <div className="jsegs">{PHASES.map((p, i) => <span key={p.id} className={i < pi ? 'd' : i === pi ? 'c' : ''} />)}</div>
-          <div className="jsegl">{PHASES.map(p => <span key={p.id}>{p.short}</span>)}</div>
+          <div className="jsegs" style={cols}>{phases.map((p, i) => <span key={p.id} className={i < pi ? 'd' : i === pi ? 'c' : ''} />)}</div>
+          <div className="jsegl" style={cols}>{phases.map(p => <span key={p.id}>{p.short}</span>)}</div>
         </div>
         <div className={'jnext ' + anim}>
           {lead.stage === 'lost' ? (
