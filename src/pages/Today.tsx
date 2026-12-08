@@ -6,6 +6,7 @@ import { api } from '../lib/api'
 import { dueLabel, OUTCOMES } from '../components/FollowupItem'
 import { WON_STAGES, stageLabel } from '../lib/types'
 import { onLead, repNames, shareOf } from '../lib/credit'
+import { MyRank } from '../components/Leaderboard'
 
 export default function Today() {
   const { me, leads, followups, payments, members, splits, memberName, refresh } = useStore()
@@ -131,6 +132,8 @@ export default function Today() {
         <div className="tile"><span>Sold this month</span><b>{money(soldMonth.reduce((s, l) => s + (l.sold_value ?? 0) * share(l), 0))}</b><small>{soldMonth.length} jobs</small></div>
         <div className="tile"><span>Collected</span><b>{money(cashMonth.reduce((s, p) => s + p.amount * share(leadById.get(p.lead_id)!), 0))}</b><small>{cashMonth.length} payments this month</small></div>
       </div>
+
+      <MyRank />
 
       <div className="two-col">
         <div className="panel">

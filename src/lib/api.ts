@@ -76,6 +76,10 @@ export interface Backend {
   deleteCost(id: string): Promise<void>
   receiptUrl(path: string): Promise<string | null>
 
+  /** Upload a profile photo (already shrunk) and set it as yours. */
+  setAvatar(userId: string, photo: Blob | null): Promise<void>
+  avatarUrl(path: string | null | undefined): string | null
+
   splits(orgId: string): Promise<LeadSplit[]>
   /** Replace a lead's split; pass [] to go back to one rep. */
   setSplits(orgId: string, leadId: string, rows: { user_id: string; share: number }[]): Promise<void>
@@ -246,6 +250,19 @@ function supabaseBackend(sb: SupabaseClient): Backend {
     async receiptUrl(path) {
       const { data } = await sb.storage.from('job-photos').createSignedUrl(path, 3600)
       return data?.signedUrl ?? null
+    },
+
+    async setAvatar(userId, photo) {
+      let path: string | null = null
+      if (photo) {
+        path = `${userId}/${crypto.randomUUID()}.jpg`
+        const { error } = await sb.storage.from('avatars').upload(path, photo, { contentType: 'image/jpeg' })
+        if (error) throw new Error(error.message)
+      }
+      check(await sb.rpc('set_my_avatar', { p_path: path }))
+    },
+    avatarUrl(path) {
+      return path ? sb.storage.from('avatars').getPublicUrl(path).data.publicUrl : null
     },
 
     async splits(orgId) {

@@ -12,7 +12,7 @@ interface DB {
   steps: JobStep[]; costs: JobCost[]; splits: LeadSplit[]
 }
 
-const KEY = 'tradebase-demo-v6'
+const KEY = 'tradebase-demo-v7'
 const uid = () => crypto.randomUUID()
 const today = () => new Date().toISOString().slice(0, 10)
 const addDays = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -59,7 +59,7 @@ function seed(): DB {
   linda.scope_warnings = 'Do NOT strip the back porch roof — not in contract. Protect the garden beds on the south side.'
   linda.crew_notes = 'Gate code 4417. Friendly dog in the back yard. Park on the street, not the driveway. Linda is home after 3.'
   const robert = mk('Robert Ellis', '42 Maple St', 'Lancaster, MA', 22300, BARION, 'paid', 5, 'Google')
-  robert.sold_value = 22300; robert.sold_at = daysAgo(20)
+  robert.sold_value = 22300; robert.sold_at = daysAgo(6)
   mk('Emily Parker', '7 Willow Ln', 'Bolton, MA', 9800, BARION, 'lost', 6, 'Website').lost_reason = 'Went with cheaper bid'
 
   for (const l of db.leads) {
@@ -253,6 +253,12 @@ export function demoBackend(): Backend {
     async updateCost(id, patch) { Object.assign(db.costs.find(c => c.id === id)!, patch); save() },
     async deleteCost(id) { db.costs = db.costs.filter(c => c.id !== id); save() },
     async receiptUrl(path) { return receipts.get(path) ?? null },
+    async setAvatar(userId, photo) {
+      // demo: keep the photo as a data URL in this browser
+      const url = photo ? await new Promise<string>(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(photo) }) : null
+      db.members.filter(m => m.user_id === userId).forEach(m => { m.avatar_path = url }); save()
+    },
+    avatarUrl(path) { return path ?? null },
     async splits(orgId) {
       const ids = new Set(db.leads.filter(l => l.org_id === orgId).map(l => l.id))
       return clone(db.splits.filter(s => ids.has(s.lead_id)))

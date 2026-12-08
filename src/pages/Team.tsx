@@ -3,6 +3,8 @@ import { api } from '../lib/api'
 import { useStore, money, todayISO } from '../lib/store'
 import { WON_STAGES, type Invite, type Role } from '../lib/types'
 import { onLead, repShares, shareOf } from '../lib/credit'
+import Leaderboard from '../components/Leaderboard'
+import Avatar from '../components/Avatar'
 
 const PERIODS = [
   { id: 'month', label: 'This month', days: 0 },
@@ -61,6 +63,8 @@ export default function Team() {
         </div>
       </div>
 
+      <Leaderboard />
+
       <div className="kpis">
         <div className="card pad kpi"><div className="num">{tot.leads}</div><div>Leads</div></div>
         <div className="card pad kpi"><div className="num">{tot.leads ? Math.round((tot.won / tot.leads) * 100) : 0}%</div><div>Lead → sold</div><div className="small muted">{tot.won} jobs sold</div></div>
@@ -74,7 +78,7 @@ export default function Team() {
           <tbody>
             {stats.map(s => (
               <tr key={s.uid ?? 'none'}>
-                <td><b style={{ fontWeight: 500 }}>{s.name}</b></td>
+                <td><span className="row" style={{ gap: 10 }}>{s.uid && <Avatar uid={s.uid} size={28} />}<b style={{ fontWeight: 500 }}>{s.name}</b></span></td>
                 <td className="num">{s.leads}</td><td className="num">{s.estimates}</td><td className="num">{s.won}{s.shared > 0 && <span className="small muted"> ({s.shared} shared)</span>}</td>
                 <td className="num">{s.closeRate == null ? '—' : s.closeRate + '%'}</td>
                 <td className="num">{money(s.sold)}</td><td className="num">{money(s.cash)}</td>
