@@ -106,6 +106,33 @@ export interface Assignment {
   paid_out: boolean
 }
 
+export interface JobStep {
+  id: string
+  org_id: string
+  lead_id: string
+  step_key: string
+  done_at: string | null
+  done_by: string | null
+  note: string | null
+}
+
+export type CostCategory = 'materials' | 'dumpster' | 'labor' | 'permit' | 'other'
+
+export interface JobCost {
+  id: string
+  org_id: string
+  lead_id: string
+  vendor: string
+  category: CostCategory
+  amount: number
+  planned: boolean
+  spent_on: string | null
+  receipt_path: string | null
+  note: string | null
+  created_by: string | null
+  created_at: string
+}
+
 export const STAGES: { id: Stage; label: string; next: string }[] = [
   { id: 'new', label: 'New lead', next: 'First call needed' },
   { id: 'contacted', label: 'Contacted', next: 'Book inspection' },

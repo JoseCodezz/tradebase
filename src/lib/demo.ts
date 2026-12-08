@@ -2,16 +2,17 @@
 // clicked through before Supabase is connected. Mirrors the database triggers.
 import type { Backend } from './api'
 import type {
-  Activity, Assignment, Followup, Invite, Lead, Member, Organization, Payment, Photo, Stage,
+  Activity, Assignment, Followup, Invite, JobCost, JobStep, Lead, Member, Organization, Payment, Photo, Stage,
 } from './types'
 
 interface DB {
   orgs: Organization[]; members: Member[]; invites: Invite[]; leads: Lead[]
   followups: Followup[]; activities: Activity[]; photos: Photo[]; payments: Payment[]
   assignments: Assignment[]; userId: string | null
+  steps: JobStep[]; costs: JobCost[]
 }
 
-const KEY = 'tradebase-demo-v2'
+const KEY = 'tradebase-demo-v3'
 const uid = () => crypto.randomUUID()
 const today = () => new Date().toISOString().slice(0, 10)
 const addDays = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -30,7 +31,7 @@ function seed(): DB {
       { org_id: ORG, user_id: OFFICE, role: 'office', display_name: 'Front office', phone: null, active: true },
       { org_id: ORG, user_id: CREW, role: 'crew', display_name: 'Crew A', phone: null, active: true },
     ],
-    invites: [], leads: [], followups: [], activities: [], photos: [], payments: [], assignments: [],
+    invites: [], leads: [], followups: [], activities: [], photos: [], payments: [], assignments: [], steps: [], costs: [],
     userId: null,
   }
   const mk = (name: string, addr: string, city: string, val: number, rep: string, stage: Stage, age: number, src: string) => {
@@ -73,7 +74,24 @@ function seed(): DB {
     { id: uid(), lead_id: linda.id, amount: 8450, method: 'financing', received_on: addDays(-9), note: 'Deposit', recorded_by: ME },
     { id: uid(), lead_id: robert.id, amount: 22300, method: 'check', received_on: addDays(-5), note: 'Paid in full', recorded_by: BARION },
   )
-  db.assignments.push({ lead_id: linda.id, user_id: CREW, org_id: ORG, pay_amount: 2400, paid_out: false })
+  db.assignments.push({ lead_id: linda.id, user_id: CREW, org_id: ORG, pay_amount: 5200, paid_out: false })
+
+  // job checklist progress and costs
+  const step = (l: Lead, key: string, note: string | null = null) =>
+    db.steps.push({ id: uid(), org_id: ORG, lead_id: l.id, step_key: key, done_at: daysAgo(1), done_by: ME, note })
+  const cost = (l: Lead, vendor: string, category: JobCost['category'], amount: number, planned: boolean, ago: number) =>
+    db.costs.push({ id: uid(), org_id: ORG, lead_id: l.id, vendor, category, amount, planned, spent_on: planned ? null : addDays(-ago),
+      receipt_path: null, note: null, created_by: ME, created_at: daysAgo(ago) })
+  step(james, 'contract'); step(james, 'permit_applied', 'Town of Westminster · applied Mon')
+  cost(james, 'Town of Westminster', 'permit', 150, false, 1)
+  for (const k of ['contract', 'permit_applied']) step(linda, k)
+  step(linda, 'permit_approved', 'Permit #B-24-1187')
+  step(linda, 'materials', 'ABC Supply · GAF Timberline HDZ, Charcoal')
+  step(linda, 'dumpster', 'Bay State Disposal · 20 yd')
+  step(linda, 'materials_delivered'); step(linda, 'dumpster_dropped'); step(linda, 'before_photos'); step(linda, 'on_site')
+  cost(linda, 'ABC Supply', 'materials', 6420, false, 6)
+  cost(linda, 'Town of Princeton', 'permit', 185, false, 8)
+  cost(linda, 'Bay State Disposal', 'dumpster', 650, true, 6)
   return db
 }
 
@@ -89,6 +107,7 @@ export function demoBackend(): Backend {
   let db: DB
   try { db = JSON.parse(localStorage.getItem(KEY) || 'null') || seed() } catch { db = seed() }
   const listeners = new Set<() => void>()
+  const receipts = new Map<string, string>()   // receipt photos live only for this visit
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...db, photos: [] })) } catch { /* ignore */ } }
   const wait = () => new Promise(r => setTimeout(r, 60))
   const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
@@ -203,5 +222,23 @@ export function demoBackend(): Backend {
     async setPaidOut(leadId, userId, paid) {
       const a = db.assignments.find(x => x.lead_id === leadId && x.user_id === userId); if (a) a.paid_out = paid; save()
     },
+
+    async jobSteps(orgId) { return clone(db.steps.filter(s => s.org_id === orgId)) },
+    async setStep(orgId, leadId, key, patch) {
+      let row = db.steps.find(s => s.lead_id === leadId && s.step_key === key)
+      if (!row) { row = { id: uid(), org_id: orgId, lead_id: leadId, step_key: key, done_at: null, done_by: null, note: null }; db.steps.push(row) }
+      if (patch.done !== undefined) { row.done_at = patch.done ? new Date().toISOString() : null; row.done_by = patch.done ? db.userId : null }
+      if (patch.note !== undefined) row.note = patch.note
+      save()
+    },
+    async jobCosts(orgId) { return clone(db.costs.filter(c => c.org_id === orgId)).sort((a, b) => b.created_at.localeCompare(a.created_at)) },
+    async addCost(c, receipt) {
+      let receipt_path: string | null = null
+      if (receipt) { receipt_path = 'demo:' + uid(); receipts.set(receipt_path, URL.createObjectURL(receipt)) }
+      db.costs.push({ ...c, id: uid(), receipt_path, created_by: db.userId, created_at: new Date().toISOString() }); save()
+    },
+    async updateCost(id, patch) { Object.assign(db.costs.find(c => c.id === id)!, patch); save() },
+    async deleteCost(id) { db.costs = db.costs.filter(c => c.id !== id); save() },
+    async receiptUrl(path) { return receipts.get(path) ?? null },
   }
 }

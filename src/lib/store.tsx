@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type AuthUser } from './api'
-import type { Assignment, Followup, Lead, Member, Organization, Payment, Role } from './types'
+import type { Assignment, Followup, JobCost, JobStep, Lead, Member, Organization, Payment, Role } from './types'
 
 interface Store {
   loading: boolean
@@ -14,6 +14,8 @@ interface Store {
   followups: Followup[]
   payments: Payment[]
   assignments: Assignment[]
+  steps: JobStep[]
+  costs: JobCost[]
   refresh: () => Promise<void>
   reloadSession: () => Promise<void>
   switchOrg: (id: string) => void
@@ -38,6 +40,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [followups, setFollowups] = useState<Followup[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [steps, setSteps] = useState<JobStep[]>([])
+  const [costs, setCosts] = useState<JobCost[]>([])
   const [ready, setReady] = useState(false)
 
   const current = orgs.find(o => o.org_id === orgId) ?? orgs[0] ?? null
@@ -70,13 +74,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (!org || !me) return
     const staff = me.role !== 'crew'
-    const [m, l, f, p, a] = await Promise.all([
+    const [m, l, f, p, a, st, co] = await Promise.all([
       api.members(org.id), api.leads(org.id),
       staff ? api.followups(org.id) : Promise.resolve([]),
       staff ? api.payments(org.id) : Promise.resolve([]),
       api.assignments(org.id),
+      api.jobSteps(org.id).catch(() => [] as JobStep[]),
+      staff ? api.jobCosts(org.id).catch(() => [] as JobCost[]) : Promise.resolve([] as JobCost[]),
     ])
-    setMembers(m); setLeads(l); setFollowups(f); setPayments(p); setAssignments(a)
+    setMembers(m); setLeads(l); setFollowups(f); setPayments(p); setAssignments(a); setSteps(st); setCosts(co)
     setReady(true)
   }, [org?.id, me?.role]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -97,7 +103,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [org?.accent_color])
 
   const value: Store = {
-    loading, ready, user, org, me, orgs, members, leads, followups, payments, assignments,
+    loading, ready, user, org, me, orgs, members, leads, followups, payments, assignments, steps, costs,
     refresh, reloadSession: () => reloadSession(true),
     switchOrg: id => { setOrgId(id); try { localStorage.setItem(ORG_KEY, id) } catch { /* ignore */ } },
     can: (...roles) => !!me && roles.includes(me.role),

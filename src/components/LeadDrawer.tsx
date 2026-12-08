@@ -1,71 +1,124 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Camera, MapPin, Phone, Mail, X, Trash2 } from 'lucide-react'
+import { AlertTriangle, Camera, Check, Hammer, MapPin, Phone, X, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
 import { useStore, money, todayISO } from '../lib/store'
-import { STAGES, WON_STAGES, type Activity, type Lead, type PayMethod, type Photo, type Stage } from '../lib/types'
+import { STAGES, type Activity, type Lead, type Photo, type Stage } from '../lib/types'
+import { PHASES, currentPhase, nextStep, phaseIndex } from '../lib/jobFlow'
 import FollowupItem from './FollowupItem'
 import { JOB_TYPES, SOURCES } from './AddLead'
 import LostReason from './LostReason'
+import JobChecklist, { useJob, useSetStep } from './JobChecklist'
+import JobMoney from './JobMoney'
 
-type Tab = 'overview' | 'followups' | 'activity' | 'photos' | 'money' | 'crew'
+type Tab = 'checklist' | 'money' | 'customer' | 'followups' | 'notes' | 'photos' | 'crew'
 
+// The job box: everything about one lead in one place. The blue header always
+// shows the one next step; the tabs hold the details.
 export default function LeadDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { leads, me, can, refresh } = useStore()
   const lead = leads.find(l => l.id === id)
   const crew = me?.role === 'crew'
-  const [tab, setTab] = useState<Tab>(crew ? 'crew' : 'overview')
+  const [tab, setTab] = useState<Tab>('checklist')
   const [confirmDel, setConfirmDel] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
   }, [onClose])
 
   if (!lead) return null
   const tabs: [Tab, string][] = crew
-    ? [['crew', 'Scope of work'], ['photos', 'Photos']]
-    : [['overview', 'Overview'], ['followups', 'Follow-ups'], ['activity', 'Notes'], ['photos', 'Photos'], ['money', 'Payments'], ['crew', 'Crew & scope']]
+    ? [['checklist', 'Checklist'], ['crew', 'Scope of work'], ['photos', 'Photos']]
+    : [['checklist', 'Checklist'], ['money', 'Money'], ['customer', 'Customer'], ['followups', 'Follow-ups'], ['notes', 'Notes'], ['photos', 'Photos'], ['crew', 'Crew']]
 
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="drawer" onClick={e => e.stopPropagation()}>
-        <div className="drawer-head">
-          <div className="row between">
-            <div className="tiny">{lead.job_type}</div>
-            <div className="row" style={{ gap: 4 }}>
-              {can('owner', 'office') && (confirmDel ? (
-                <>
-                  <span className="small accent">Delete for good?</span>
-                  <button className="btn sm primary" onClick={async () => { await api.deleteLead(lead.id); onClose(); await refresh() }}>Delete</button>
-                  <button className="btn sm" onClick={() => setConfirmDel(false)}>Keep</button>
-                </>
-              ) : (
-                <button className="btn ghost sm" title="Delete lead" onClick={() => setConfirmDel(true)}><Trash2 size={15} /></button>
-              ))}
-              <button className="btn ghost sm" onClick={onClose} aria-label="Close"><X size={18} /></button>
-            </div>
-          </div>
-          <h1 className="serif" style={{ fontSize: 26, marginTop: 4 }}>{lead.customer_name}</h1>
-          <div className="row wrap small muted" style={{ marginTop: 6, gap: 14 }}>
-            {lead.address && <a href={`https://maps.google.com/?q=${encodeURIComponent(`${lead.address} ${lead.city ?? ''}`)}`} target="_blank" className="row" style={{ gap: 4 }}><MapPin size={13} />{lead.address}{lead.city ? `, ${lead.city}` : ''}</a>}
-            {!crew && lead.phone && <a href={`tel:${lead.phone}`} className="row accent" style={{ gap: 4 }}><Phone size={13} />{lead.phone}</a>}
-            {!crew && lead.email && <a href={`mailto:${lead.email}`} className="row" style={{ gap: 4 }}><Mail size={13} />{lead.email}</a>}
-          </div>
-          <div className="tabs">
-            {tabs.map(([k, label]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}
-          </div>
+      <div className="sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label={lead.customer_name}>
+        <JobHero lead={lead} crew={crew} onClose={onClose}
+          del={can('owner', 'office') ? (confirmDel ? (
+            <span className="jdel">Delete for good?
+              <button className="pbtn white sm" onClick={async () => { await api.deleteLead(lead.id); onClose(); await refresh() }}>Delete</button>
+              <button className="pbtn clear sm" onClick={() => setConfirmDel(false)}>Keep</button>
+            </span>
+          ) : <button className="jicon" title="Delete lead" aria-label="Delete lead" onClick={() => setConfirmDel(true)}><Trash2 size={16} /></button>) : null} />
+
+        <div className="jtabs" role="tablist">
+          {tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}
         </div>
-        <div className="drawer-body">
-          {tab === 'overview' && <Overview lead={lead} />}
+
+        <div className="sheet-body">
+          {tab === 'checklist' && <JobChecklist lead={lead} crewView={crew} />}
+          {tab === 'money' && <JobMoney lead={lead} />}
+          {tab === 'customer' && <Overview lead={lead} />}
           {tab === 'followups' && <Followups lead={lead} />}
-          {tab === 'activity' && <Notes lead={lead} />}
+          {tab === 'notes' && <Notes lead={lead} />}
           {tab === 'photos' && <Photos lead={lead} />}
-          {tab === 'money' && <Money lead={lead} />}
           {tab === 'crew' && <Crew lead={lead} />}
         </div>
       </div>
     </div>
+  )
+}
+
+function JobHero({ lead, crew, onClose, del }: { lead: Lead; crew: boolean; onClose: () => void; del: React.ReactNode }) {
+  const ctx = useJob(lead)
+  const setStep = useSetStep(lead)
+  const phase = currentPhase(ctx)
+  const pi = phaseIndex(phase)
+  const nx = nextStep(ctx, crew)
+  const [anim, setAnim] = useState('')
+  const [busy, setBusy] = useState(false)
+  const place = [lead.address, lead.city].filter(Boolean).join(', ')
+
+  async function done() {
+    if (!nx || busy) return
+    setBusy(true); setAnim('out')
+    try { await setStep(nx, true) } finally {
+      setBusy(false); setAnim('in')
+      requestAnimationFrame(() => requestAnimationFrame(() => setAnim('')))
+    }
+  }
+
+  return (
+    <section className="jhero">
+      <div className="jhero-bar">
+        <span className="jtag"><Hammer size={14} />{lead.stage === 'lost' ? 'Lost' : PHASES[pi].label} · {lead.job_type}</span>
+        <div className="row" style={{ gap: 6 }}>
+          {del}
+          <button className="jicon" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        </div>
+      </div>
+      <div className="jhero-grid">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="jname">{lead.customer_name}</h1>
+          <div className="jsub">
+            {place && <a href={`https://maps.google.com/?q=${encodeURIComponent(place)}`} target="_blank" rel="noreferrer"><MapPin size={15} />{place}</a>}
+            {!crew && lead.phone && <a href={`tel:${lead.phone}`}><Phone size={15} />{lead.phone}</a>}
+          </div>
+          <div className="jsegs">{PHASES.map((p, i) => <span key={p.id} className={i < pi ? 'd' : i === pi ? 'c' : ''} />)}</div>
+          <div className="jsegl">{PHASES.map(p => <span key={p.id}>{p.short}</span>)}</div>
+        </div>
+        <div className={'jnext ' + anim}>
+          {lead.stage === 'lost' ? (
+            <><div className="k">Marked lost</div><h2>{lead.lost_reason || 'No reason given'}</h2><div className="det">Move it back to a sales stage under Customer to reopen it.</div></>
+          ) : nx ? (
+            <>
+              <div className="k">Next step</div>
+              <h2>{nx.label}</h2>
+              <div className="det">{nx.note || nx.hint || 'Tap Done when it’s handled.'}</div>
+              <div className="jnext-btns">
+                <button className="pbtn black" onClick={done} disabled={busy}><Check size={17} />Done</button>
+                {!crew && lead.phone && <a className="pbtn line" href={`tel:${lead.phone}`}><Phone size={16} />Call</a>}
+              </div>
+            </>
+          ) : (
+            <><div className="k">{lead.stage === 'paid' ? 'Job closed' : 'All caught up'}</div><h2>{lead.stage === 'paid' ? 'Paid and wrapped up' : 'Nothing left in this phase'}</h2><div className="det">{crew ? 'Nothing for the crew right now.' : 'Everything on the checklist is done.'}</div></>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -252,63 +305,6 @@ function Photos({ lead }: { lead: Lead }) {
         </div>
       )}
     </div>
-  )
-}
-
-const METHODS: PayMethod[] = ['check', 'cash', 'card', 'financing', 'insurance', 'other']
-
-function Money({ lead }: { lead: Lead }) {
-  const { org, payments, refresh, memberName } = useStore()
-  const list = payments.filter(p => p.lead_id === lead.id)
-  const collected = list.reduce((s, p) => s + p.amount, 0)
-  const contract = lead.sold_value ?? lead.estimated_value ?? 0
-  const [amount, setAmount] = useState('')
-  const [method, setMethod] = useState<PayMethod>('check')
-  const [date, setDate] = useState(todayISO())
-  const [note, setNote] = useState('')
-
-  async function add() {
-    const n = Number(amount.replace(/[^0-9.]/g, ''))
-    if (!n) return
-    await api.addPayment({ org_id: org!.id, lead_id: lead.id, amount: n, method, received_on: date, note })
-    setAmount(''); setNote(''); await refresh()
-  }
-
-  return (
-    <>
-      <div className="kpis" style={{ gridTemplateColumns: 'repeat(3,1fr)', marginBottom: 0 }}>
-        <div className="card pad kpi"><div className="tiny">{WON_STAGES.includes(lead.stage) ? 'Contract' : 'Estimate'}</div><div className="num" style={{ fontSize: 22 }}>{money(contract)}</div></div>
-        <div className="card pad kpi"><div className="tiny">Collected</div><div className="num" style={{ fontSize: 22, color: 'var(--ok)' }}>{money(collected)}</div></div>
-        <div className="card pad kpi"><div className="tiny">Balance</div><div className="num" style={{ fontSize: 22 }}>{money(Math.max(0, contract - collected))}</div></div>
-      </div>
-      <div className="card pad stack">
-        <div className="tiny">Record a payment</div>
-        <div className="grid2">
-          <input className="input" inputMode="decimal" placeholder="Amount ($)" value={amount} onChange={e => setAmount(e.target.value)} />
-          <select className="input" value={method} onChange={e => setMethod(e.target.value as PayMethod)}>{METHODS.map(m => <option key={m} value={m} style={{ textTransform: 'capitalize' }}>{m}</option>)}</select>
-          <input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} />
-          <input className="input" placeholder="Note (deposit, final, check #…)" value={note} onChange={e => setNote(e.target.value)} />
-        </div>
-        <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn primary" onClick={add}>Record payment</button></div>
-      </div>
-      <div className="card">
-        <table className="tbl">
-          <thead><tr><th>Date</th><th>Method</th><th>Note</th><th>By</th><th className="num">Amount</th></tr></thead>
-          <tbody>
-            {list.length === 0 && <tr><td colSpan={5} className="empty small">No payments yet.</td></tr>}
-            {list.map(p => (
-              <tr key={p.id}>
-                <td>{new Date(p.received_on + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
-                <td style={{ textTransform: 'capitalize' }}>{p.method}</td>
-                <td className="muted">{p.note}</td>
-                <td className="muted">{memberName(p.recorded_by)}</td>
-                <td className="num">{money(p.amount)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
   )
 }
 
