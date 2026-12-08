@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { useStore } from '../lib/store'
 
 export const SOURCES = ['Website', 'Google', 'Facebook / Instagram', 'Referral', 'Door knock', 'Yard sign', 'Repeat customer', 'Other']
-export const JOB_TYPES = ['Roof replacement', 'Roof repair', 'Siding', 'Gutters', 'Windows', 'Flat / rubber roof', 'Inspection', 'Other']
+export const JOB_TYPES = ['Roof replacement', 'Roof repair', 'Flat / rubber roof', 'Siding', 'Permanent lighting', 'Gutters', 'Windows', 'Inspection', 'Other']
 
 export default function AddLead({ onClose }: { onClose: () => void }) {
   const { org, me, members, refresh } = useStore()

@@ -478,14 +478,15 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .pod { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; }
 .pod-av { position: relative; margin-bottom: 6px; }
 .pod-rank { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); min-width: 26px; height: 26px; padding: 0 6px; border-radius: 99px; background: var(--ink); color: var(--card); font-size: 13px; font-weight: 600; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--card); }
-.pod.p1 .pod-rank { background: var(--accent); color: #fff; }
+.pod.first .pod-rank { background: var(--accent); color: #fff; }
 .pod-name { font-weight: 600; margin-top: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pod-val { font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
-.pod.p1 .pod-val { font-size: 26px; }
+.pod.first .pod-val { font-size: 26px; }
 .pod-sub { font-size: 13px; color: var(--muted); }
 .pod-step { width: 100%; border-radius: 14px 14px 0 0; background: var(--col); margin-top: 10px; height: 44px; }
-.pod.p1 .pod-step { height: 76px; background: var(--accent-soft); }
-.pod.p2 .pod-step { height: 56px; }
+.pod.first { grid-column: 2; grid-row: 1; } .pod.second { grid-column: 1; grid-row: 1; } .pod.third { grid-column: 3; grid-row: 1; }
+.pod.first .pod-step { height: 76px; background: var(--accent-soft); }
+.pod.second .pod-step { height: 56px; }
 .pod.me .pod-name::after { content: " (you)"; font-weight: 400; color: var(--muted); }
 .board-list { border-top: 1px solid var(--line); }
 .board-row { display: flex; align-items: center; gap: 12px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
@@ -503,7 +504,7 @@ table.tbl { width: 100%; border-collapse: collapse; }
   .board-toggles { width: 100%; }
   .board-toggles .seg-mini { flex: 1; }
   .board-toggles .seg-mini button { padding: 7px 8px; font-size: 13px; }
-  .pod-val { font-size: 16px; } .pod.p1 .pod-val { font-size: 20px; }
+  .pod-val { font-size: 16px; } .pod.first .pod-val { font-size: 20px; }
   .board-bar { display: none; }
   .my-rank .accent { display: none !important; }
 }
@@ -516,3 +517,9 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .crop-mask { position: absolute; inset: 0; pointer-events: none; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.55); outline: 2px solid rgba(255,255,255,.85); outline-offset: -2px; }
 .crop-zoom { display: flex; align-items: center; gap: 6px; }
 .crop-zoom input { flex: 1; accent-color: var(--accent); }
+
+.work-chips { display: flex; gap: 6px; margin-top: 14px; overflow-x: auto; scrollbar-width: none; }
+.work-chips::-webkit-scrollbar { display: none; }
+.work-chips button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+.work-chips button.on { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.board-waiting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 6px 0; }
