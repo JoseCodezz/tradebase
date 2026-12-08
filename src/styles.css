@@ -422,7 +422,10 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .crew-job { background: var(--card); border-radius: var(--radius-lg); overflow: hidden; }
 .crew-top { background: var(--accent); color: #fff; padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .crew-top h2 { font-size: 28px; line-height: 1.1; margin-top: 2px; }
-.crew-city { opacity: .85; margin-bottom: 12px; }
+.crew-city { opacity: .85; }
+.crew-owner { display: flex; align-items: center; gap: 6px; margin: 8px 0 12px; font-size: 15px; }
+.crew-owner b { font-weight: 600; }
+.crew-notes { display: flex; gap: 10px; padding: 14px 22px; border-bottom: 1px solid var(--line); font-size: 15px; white-space: pre-wrap; }
 .crew-warn { display: flex; gap: 10px; background: var(--danger-soft); color: var(--danger); padding: 14px 22px; font-size: 15px; }
 .crew-scope { border-bottom: 1px solid var(--line); }
 .crew-scope button { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 14px 22px; font-weight: 500; cursor: pointer; text-align: left; }

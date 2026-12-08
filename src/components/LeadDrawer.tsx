@@ -318,12 +318,13 @@ function Crew({ lead }: { lead: Lead }) {
   const onJob = assignments.filter(a => a.lead_id === lead.id)
   const [scope, setScope] = useState(lead.scope_of_work ?? '')
   const [warn, setWarn] = useState(lead.scope_warnings ?? '')
+  const [crewNotes, setCrewNotes] = useState(lead.crew_notes ?? '')
   const [who, setWho] = useState('')
   const [pay, setPay] = useState('')
   const [saved, setSaved] = useState(false)
 
   async function saveScope() {
-    await api.updateLead(lead.id, { scope_of_work: scope || null, scope_warnings: warn || null })
+    await api.updateLead(lead.id, { scope_of_work: scope || null, scope_warnings: warn || null, crew_notes: crewNotes || null })
     await refresh(); setSaved(true)
   }
   async function add() {
@@ -344,6 +345,9 @@ function Crew({ lead }: { lead: Lead }) {
             <textarea className="input" rows={4} value={scope} onChange={e => { setScope(e.target.value); setSaved(false) }} placeholder="Exactly what the crew is doing: tear-off, shingle line & color, ice & water, flashing, ridge vent…" />
             <div className="tiny">What the crew must NOT do</div>
             <textarea className="input" rows={2} value={warn} onChange={e => { setWarn(e.target.value); setSaved(false) }} placeholder="e.g. Don't strip the garage roof — not in contract" />
+            <div className="tiny">Notes for the crew</div>
+            <textarea className="input" rows={2} value={crewNotes} onChange={e => { setCrewNotes(e.target.value); setSaved(false) }} placeholder="Gate code, dog, where to park, when the homeowner is home…" />
+            <div className="small muted">The crew sees the homeowner's name, the address, these three boxes and job photos. Nothing else.</div>
             <div className="row" style={{ justifyContent: 'flex-end' }}>{saved && <span className="pill green">Saved</span>}<button className="btn primary" onClick={saveScope}>Save scope</button></div>
           </>
         ) : (

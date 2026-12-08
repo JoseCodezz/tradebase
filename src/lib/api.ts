@@ -82,9 +82,9 @@ export type NewCost = { org_id: string; lead_id: string; vendor: string; categor
 /** Fill a crew job (address + scope only) out to the Lead shape; everything else stays empty. */
 export function crewLead(r: Partial<Lead>): Lead {
   return {
-    id: r.id!, org_id: r.org_id!, customer_name: '', phone: null, email: null, address: r.address ?? null, city: r.city ?? null,
+    id: r.id!, org_id: r.org_id!, customer_name: r.customer_name ?? '', phone: null, email: null, address: r.address ?? null, city: r.city ?? null,
     source: null, job_type: r.job_type ?? '', stage: r.stage ?? 'scheduled', estimated_value: null, sold_value: null,
-    assigned_rep: null, appointment_at: null, scope_of_work: r.scope_of_work ?? null, scope_warnings: r.scope_warnings ?? null,
+    assigned_rep: null, appointment_at: null, scope_of_work: r.scope_of_work ?? null, scope_warnings: r.scope_warnings ?? null, crew_notes: r.crew_notes ?? null,
     lost_reason: null, notes: null, stage_changed_at: r.created_at ?? '', sold_at: null, created_at: r.created_at ?? '',
   }
 }

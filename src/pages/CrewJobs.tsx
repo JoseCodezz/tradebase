@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Camera, ChevronDown, MapPin, Navigation } from 'lucide-react'
+import { AlertTriangle, Camera, ChevronDown, MapPin, Navigation, StickyNote, User } from 'lucide-react'
 import { api } from '../lib/api'
 import { useStore } from '../lib/store'
 import type { Lead, Photo } from '../lib/types'
@@ -46,6 +46,7 @@ function CrewJob({ lead }: { lead: Lead }) {
         <div className="small" style={{ opacity: .8 }}>{lead.job_type}</div>
         <h2>{lead.address || 'Address not added yet'}</h2>
         {lead.city && <div className="crew-city">{lead.city}</div>}
+        {lead.customer_name && <div className="crew-owner"><User size={15} />Homeowner: <b>{lead.customer_name}</b></div>}
         {place && (
           <a className="pbtn white" href={`https://maps.google.com/?q=${encodeURIComponent(place)}`} target="_blank" rel="noreferrer">
             <Navigation size={17} />Directions
@@ -55,6 +56,9 @@ function CrewJob({ lead }: { lead: Lead }) {
 
       {lead.scope_warnings && (
         <div className="crew-warn"><AlertTriangle size={20} style={{ flexShrink: 0 }} /><div><b>Do not:</b> {lead.scope_warnings}</div></div>
+      )}
+      {lead.crew_notes && (
+        <div className="crew-notes"><StickyNote size={18} style={{ flexShrink: 0, marginTop: 1 }} /><div><b>Notes</b><br />{lead.crew_notes}</div></div>
       )}
       {lead.scope_of_work && (
         <div className="crew-scope">

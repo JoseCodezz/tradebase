@@ -47,6 +47,7 @@ export interface Lead {
   appointment_at: string | null
   scope_of_work: string | null
   scope_warnings: string | null
+  crew_notes?: string | null
   lost_reason: string | null
   notes: string | null
   stage_changed_at: string
