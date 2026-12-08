@@ -167,6 +167,7 @@ function Overview({ lead }: { lead: Lead }) {
         </div>
         {lead.stage === 'lost' && lead.lost_reason && <div className="small muted">Lost because: {lead.lost_reason}</div>}
         {lead.stage === 'appointment' && !lead.appointment_at && <div className="pill amber">Set the appointment time below so it shows on Today.</div>}
+        {lead.campaign && <div className="small muted">Came from the ad or campaign: <b style={{ color: 'var(--ink)' }}>{lead.campaign}</b></div>}
       </div>
       {losing && <LostReason name={lead.customer_name} onCancel={() => setLosing(false)} onConfirm={r => { setLosing(false); changeStage('lost', r) }} />}
 

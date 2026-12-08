@@ -38,6 +38,7 @@ export interface Lead {
   address: string | null
   city: string | null
   source: string | null
+  campaign?: string | null
   job_type: string
   stage: Stage
   estimated_value: number | null
