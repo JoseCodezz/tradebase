@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { useStore } from '../lib/store'
 import type { Lead, Stage } from '../lib/types'
 import {
-  PHASES, PHASE_DONE_STAGE, currentPhase, isAhead, phaseIndex, stepStates,
+  currentPhase, flowFor, isAhead, stepStates,
   type JobContext, type PhaseId, type StepState,
 } from '../lib/jobFlow'
 
@@ -24,7 +24,7 @@ export function useSetStep(lead: Lead) {
       const after = [...steps.filter(s => !(s.lead_id === lead.id && s.step_key === step.key)),
         { id: 'tmp', org_id: org!.id, lead_id: lead.id, step_key: step.key, done_at: new Date().toISOString(), done_by: null, note: step.note }]
       const phaseDone = stepStates({ lead, steps: after, payments, assignments }, step.phase).every(s => s.done)
-      const ps = PHASE_DONE_STAGE[step.phase]
+      const ps = flowFor(lead).phases.find(p => p.id === step.phase)?.done
       if (phaseDone && ps && isAhead(ps, target ?? lead.stage)) target = ps
       if (target) await api.updateLead(lead.id, { stage: target })
     }
@@ -42,13 +42,18 @@ const AUTO_WHY: Record<string, string> = {
 
 export default function JobChecklist({ lead, crewView }: { lead: Lead; crewView: boolean }) {
   const ctx = useJob(lead)
+  const { phases } = flowFor(lead)
   const cur = currentPhase(ctx)
-  const [view, setView] = useState<PhaseId>(cur)
-  const vi = phaseIndex(view), ci = phaseIndex(cur)
-  const shown = PHASES.filter(p => !crewView || stepStates(ctx, p.id).some(s => s.crew))
+  const [picked, setPicked] = useState<PhaseId | null>(null)
+  // if the job type changes, a picked phase from the old flow no longer exists
+  const view = picked && phases.some(p => p.id === picked) ? picked : cur
+  const setView = setPicked
+  const idx = (id: PhaseId) => phases.findIndex(p => p.id === id)
+  const vi = idx(view), ci = idx(cur)
+  const shown = phases.filter(p => !crewView || stepStates(ctx, p.id).some(s => s.crew))
   const list = stepStates(ctx, view).filter(s => !crewView || s.crew)
   const done = list.filter(s => s.done).length
-  const upcoming = PHASES[ci + 1]
+  const upcoming = phases[ci + 1]
   const locked = vi > ci
 
   return (
@@ -56,7 +61,7 @@ export default function JobChecklist({ lead, crewView }: { lead: Lead; crewView:
       <div className="panel">
         <div className="phase-chips">
           {shown.map(p => {
-            const i = phaseIndex(p.id)
+            const i = idx(p.id)
             return (
               <button key={p.id} className={(p.id === view ? 'on ' : '') + (i < ci ? 'done' : i > ci ? 'later' : 'now')} onClick={() => setView(p.id)}>
                 {i < ci ? <Check size={13} /> : i > ci ? <Lock size={12} /> : null}{p.label}
@@ -65,11 +70,11 @@ export default function JobChecklist({ lead, crewView }: { lead: Lead; crewView:
           })}
         </div>
         <div className="section-title" style={{ marginTop: 14 }}>
-          <h2>{PHASES[vi].label} checklist</h2>
+          <h2>{phases[vi].label} checklist</h2>
           <span className={'pill ' + (done === list.length ? 'green' : locked ? '' : 'blue')}>{locked ? 'Not yet' : `${done} of ${list.length}`}</span>
         </div>
-        {view === 'prep' && !locked && <div className="unlock-note"><Check size={14} />Unlocked when the permit was approved</div>}
-        {locked && <div className="small muted" style={{ margin: '2px 0 6px' }}>Opens after {PHASES[vi - 1].label.toLowerCase()} is finished. Here's what it will ask for:</div>}
+        {phases[vi].unlockNote && !locked && <div className="unlock-note"><Check size={14} />{phases[vi].unlockNote}</div>}
+        {locked && <div className="small muted" style={{ margin: '2px 0 6px' }}>Opens after {phases[vi - 1].label.toLowerCase()} is finished. Here's what it will ask for:</div>}
         {list.length === 0 && <div className="empty small">Nothing for the crew in this phase.</div>}
         {list.map(s => <StepRow key={s.key} lead={lead} s={s} locked={locked} />)}
       </div>
