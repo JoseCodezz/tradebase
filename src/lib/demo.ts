@@ -12,7 +12,7 @@ interface DB {
   steps: JobStep[]; costs: JobCost[]
 }
 
-const KEY = 'tradebase-demo-v4'
+const KEY = 'tradebase-demo-v5'
 const uid = () => crypto.randomUUID()
 const today = () => new Date().toISOString().slice(0, 10)
 const addDays = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -57,6 +57,7 @@ function seed(): DB {
   linda.sold_value = 16900; linda.sold_at = daysAgo(9)
   linda.scope_of_work = 'Full tear-off, GAF Timberline HDZ (Charcoal), ice & water shield on eaves and valleys, new ridge vent.'
   linda.scope_warnings = 'Do NOT strip the back porch roof — not in contract. Protect the garden beds on the south side.'
+  linda.crew_notes = 'Gate code 4417. Friendly dog in the back yard. Park on the street, not the driveway. Linda is home after 3.'
   const robert = mk('Robert Ellis', '42 Maple St', 'Lancaster, MA', 22300, BARION, 'paid', 5, 'Google')
   robert.sold_value = 22300; robert.sold_at = daysAgo(20)
   mk('Emily Parker', '7 Willow Ln', 'Bolton, MA', 9800, BARION, 'lost', 6, 'Website').lost_reason = 'Went with cheaper bid'
