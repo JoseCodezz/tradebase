@@ -18,6 +18,7 @@ export interface Member {
   display_name: string
   phone: string | null
   active: boolean
+  avatar_path?: string | null
 }
 
 export interface Invite {

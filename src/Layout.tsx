@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarCheck, Columns3, Home, LogOut, Plus, Users, ListChecks, HardHat, Search } from 'lucide-react'
+import { CalendarCheck, Columns3, Home, Plus, Users, ListChecks, HardHat, Search } from 'lucide-react'
 import { useStore, todayISO } from './lib/store'
-import { api, DEMO } from './lib/api'
+import { DEMO } from './lib/api'
 import LeadDrawer from './components/LeadDrawer'
 import AddLead from './components/AddLead'
+import Avatar from './components/Avatar'
+import Profile from './components/Profile'
 
 export const initials = (name: string) => name.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase()
 
 export default function Layout() {
-  const { org, me, orgs, switchOrg, followups, leads, ready } = useStore()
+  const { org, me, orgs, switchOrg, followups, leads, members, ready } = useStore()
   const [params, setParams] = useSearchParams()
   const [adding, setAdding] = useState(false)
+  const [profile, setProfile] = useState(false)
+  const [skipPhoto, setSkipPhoto] = useState(() => { try { return sessionStorage.getItem('tb-skip-photo') === '1' } catch { return false } })
+  const needsPhoto = ready && me?.role !== 'crew' && !skipPhoto && !members.find(m => m.user_id === me?.user_id)?.avatar_path
   const leadId = params.get('lead')
   const crew = me?.role === 'crew'
   const due = followups.filter(f => !f.done_at && !f.skipped && f.due_on <= todayISO()).length
@@ -106,8 +111,7 @@ export default function Layout() {
             </div>
           )}
           {!crew && <button className="pbtn black hdesk" onClick={() => setAdding(true)}><Plus size={17} />Add lead</button>}
-          <span className="avatar" title={`${me?.display_name} · ${me?.role}`}>{initials(me?.display_name ?? '?')}</span>
-          <button className="icon-btn" onClick={() => api.signOut()} aria-label="Sign out" title="Sign out"><LogOut size={17} /></button>
+          <button className="me-btn" onClick={() => setProfile(true)} aria-label="Your profile" title="Your profile and sign out"><Avatar uid={me?.user_id} size={36} /></button>
         </div>
       </header>
 
@@ -130,6 +134,14 @@ export default function Layout() {
       </nav>}
 
       <div className="main">
+        {needsPhoto && (
+          <div className="photo-ask">
+            <Avatar uid={me?.user_id} size={40} />
+            <div className="grow"><b>Add your profile photo</b><div className="small muted">It shows next to your name on the leaderboard.</div></div>
+            <button className="btn primary sm" onClick={() => setProfile(true)}>Add photo</button>
+            <button className="btn ghost sm" onClick={() => { setSkipPhoto(true); try { sessionStorage.setItem('tb-skip-photo', '1') } catch { /* ignore */ } }}>Later</button>
+          </div>
+        )}
         {DEMO && <div className="demo-banner">Demo mode — sample data stored only in this browser. Connect Supabase to go live.</div>}
         {ready ? <Outlet context={{ openAdd: () => setAdding(true) }} /> : (
           <div className="page">
@@ -142,6 +154,7 @@ export default function Layout() {
 
       {leadId && !crew && <LeadDrawer id={leadId} onClose={close} />}
       {adding && <AddLead onClose={() => setAdding(false)} />}
+      {profile && <Profile onClose={() => setProfile(false)} />}
     </div>
   )
 }
