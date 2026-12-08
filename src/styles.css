@@ -507,3 +507,12 @@ table.tbl { width: 100%; border-collapse: collapse; }
   .board-bar { display: none; }
   .my-rank .accent { display: none !important; }
 }
+
+/* photo cropper */
+.cropper { display: flex; flex-direction: column; gap: 14px; }
+.crop-box { position: relative; align-self: center; overflow: hidden; border-radius: 18px; background: #111; touch-action: none; cursor: grab; user-select: none; }
+.crop-box:active { cursor: grabbing; }
+.crop-box img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
+.crop-mask { position: absolute; inset: 0; pointer-events: none; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.55); outline: 2px solid rgba(255,255,255,.85); outline-offset: -2px; }
+.crop-zoom { display: flex; align-items: center; gap: 6px; }
+.crop-zoom input { flex: 1; accent-color: var(--accent); }
